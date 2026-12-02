@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CPTED audit železničních stanic</title>
+<style>
+:root{
+  color-scheme: light;
+  --surface-0:#f6f6f4; --surface-1:#ffffff; --border:#e2e2de; --grid:#ececea;
+  --text-primary:#191919; --text-secondary:#666666; --accent:#257de0;
+  --series-1:#257de0; --series-2:#f47230; --series-3:#00b894;
+  --s0:#d64545; --s1:#e8933a; --s2:#8fbf4d; --s3:#2e9e5b;
+}
+@media (prefers-color-scheme: dark){
+  :root{ color-scheme: dark;
+    --surface-0:#121212; --surface-1:#1c1c1c; --border:#333; --grid:#2a2a2a;
+    --text-primary:#efefef; --text-secondary:#9c9c9c; --accent:#338ced;
+    --series-1:#338ced; --series-2:#e76624; --series-3:#00a888;
+    --s0:#c84a4a; --s1:#c97c2a; --s2:#6f9e35; --s3:#2a8a52; }
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--surface-0);color:var(--text-primary)}
+header{background:var(--surface-1);border-bottom:1px solid var(--border);padding:14px 20px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px}
+header p{margin:2px 0 0;color:var(--text-secondary);font-size:13px}
+nav{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+nav button{border:1px solid var(--border);background:transparent;color:var(--text-primary);padding:6px 12px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px}
+nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:20px}
+section.tab{display:none}
+section.tab.active{display:block}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:16px}
+.card h3{margin:14px 0 6px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px}
+label.f{display:flex;flex-direction:column;font-size:13px;color:var(--text-secondary);gap:3px}
+input,select,textarea{font:inherit;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--border);border-radius:7px;padding:6px 8px}
+textarea{width:100%;min-height:34px;resize:vertical}
+.btn{border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);padding:7px 13px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.danger{color:#c33}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--text-secondary);font-size:13px}
+.principle{border-top:1px solid var(--border);padding-top:6px;margin-top:14px}
+.principle>h3{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.item{display:grid;grid-template-columns:1fr auto;gap:6px 14px;padding:10px 0;border-bottom:1px dashed var(--grid)}
+.item:last-child{border-bottom:0}
+.item .t{font-weight:500}
+.item .h{font-size:13px;color:var(--text-secondary)}
+.item .refs{font-size:12px;color:var(--text-secondary);font-style:italic}
+.item .note{grid-column:1/-1}
+.item.na-night{opacity:.45}
+.scale{display:flex;gap:3px}
+.scale label{cursor:pointer}
+.scale input{position:absolute;opacity:0;pointer-events:none}
+.scale span{display:inline-block;min-width:36px;text-align:center;padding:5px 6px;border:1px solid var(--border);border-radius:7px;font-size:13px}
+.scale input:checked+span{color:#fff;border-color:transparent}
+.scale input[value="0"]:checked+span{background:var(--s0)}
+.scale input[value="1"]:checked+span{background:var(--s1)}
+.scale input[value="2"]:checked+span{background:var(--s2)}
+.scale input[value="3"]:checked+span{background:var(--s3)}
+.scale input[value="na"]:checked+span{background:#888}
+.scale input:focus-visible+span{outline:2px solid var(--accent)}
+.badge{font-size:12px;padding:1px 7px;border-radius:10px;border:1px solid var(--border);color:var(--text-secondary);white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--grid);vertical-align:top}
+th{color:var(--text-secondary);font-weight:600;font-size:13px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;margin:6px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+svg text{fill:var(--text-secondary);font-size:12px}
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;z-index:20}
+.progress{height:6px;background:var(--grid);border-radius:3px;overflow:hidden;margin-top:6px}
+.progress>div{height:100%;background:var(--accent)}
+.refs-list li{margin-bottom:6px}
+.weak li{margin-bottom:8px}
+@media print{
+  header nav,.no-print,#tip{display:none!important}
+  header{position:static}
+  section.tab{display:block!important}
+  section.tab:not([data-print]){display:none!important}
+  .card{break-inside:avoid;border-color:#ccc}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>CPTED audit železničních stanic</h1>
+  <p>Terénní hodnocení stanic podle principů prevence kriminality prostřednictvím urbanistického a architektonického řešení (CPTED)</p>
+  <nav>
+    <button data-tab="audit" class="active">Audit</button>
+    <button data-tab="list">Uložené audity</button>
+    <button data-tab="results">Výsledky a porovnání</button>
+    <button data-tab="crime">Kriminalita</button>
+    <button data-tab="method">Metodika a zdroje</button>
+  </nav>
+</header>
+<main>
+
+<!-- ============ AUDIT ============ -->
+<section class="tab active" id="tab-audit">
+  <div class="card">
+    <h2 id="audit-title">Nový audit</h2>
+    <div class="grid">
+      <label class="f">Stanice<select id="f-station"></select></label>
+      <label class="f">Datum<input type="date" id="f-date"></label>
+      <label class="f">Čas začátku<input type="time" id="f-time"></label>
+      <label class="f">Denní doba<select id="f-daynight"><option value="den">Den</option><option value="noc">Noc / tma</option></select></label>
+      <label class="f">Auditor/ka<input id="f-auditor" placeholder="jméno nebo kód"></label>
+      <label class="f">Počasí<input id="f-weather" placeholder="např. jasno, 5 °C"></label>
+      <label class="f">Počet osob v době auditu<input type="number" min="0" id="f-people" placeholder="odhad"></label>
+    </div>
+    <label class="f" style="margin-top:10px">Trasa obchůzky a poznámky k průběhu<textarea id="f-notes" placeholder="např. vstup z ulice ... → odbavovací hala → podchod → nástupiště 1, 2 → parkoviště P+R"></textarea></label>
+    <div class="progress" title="Vyplněno"><div id="f-progress" style="width:0"></div></div>
+    <p class="muted" id="f-progress-text"></p>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Hodnoticí kritéria</h2>
+      <span class="muted">0 = nevyhovuje · 1 = spíše nevyhovuje · 2 = spíše vyhovuje · 3 = plně vyhovuje · N/A = nelze posoudit / v místě není</span>
+    </div>
+    <div id="items"></div>
+  </div>
+
+  <div class="card no-print">
+    <div class="row">
+      <button class="btn primary" id="btn-save">Uložit audit</button>
+      <button class="btn" id="btn-new">Nový prázdný audit</button>
+      <span class="muted" id="save-msg"></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIST ============ -->
+<section class="tab" id="tab-list">
+  <div class="card">
+    <h2>Uložené audity</h2>
+    <p class="muted">Data se ukládají pouze v tomto prohlížeči. Pravidelně je zálohujte exportem do souboru JSON.</p>
+    <div id="audit-list"></div>
+  </div>
+  <div class="card no-print">
+    <h2>Export a import</h2>
+    <div class="row">
+      <button class="btn" id="btn-export-json">Záloha (JSON)</button>
+      <button class="btn" id="btn-export-csv">Export pro Excel / SPSS (CSV)</button>
+      <label class="btn">Načíst zálohu (JSON)<input type="file" id="file-import" accept=".json,application/json" hidden></label>
+      <button class="btn" id="btn-demo">Vložit ukázková data</button>
+      <button class="btn danger" id="btn-clear">Smazat vše</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section class="tab" id="tab-results" data-print>
+  <div class="card no-print">
+    <div class="row">
+      <label class="f">Zahrnout audity<select id="r-filter"><option value="all">den i noc</option><option value="den">jen den</option><option value="noc">jen noc</option></select></label>
+      <label class="f">Agregace více auditů<select id="r-agg"><option value="median">medián (doporučeno)</option><option value="mean">průměr</option></select></label>
+      <label class="f">Váhy principů<select id="r-weights"><option value="darmawan">dle Darmawan et al. (2025)</option><option value="equal">rovnoměrné</option></select></label>
+      <button class="btn" onclick="window.print()" style="align-self:flex-end">Tisk / PDF</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Celkový CPTED index stanic</h2>
+    <div id="r-summary"></div>
+  </div>
+  <div class="charts">
+    <div class="card"><h2>Profil podle principů CPTED (%)</h2><div class="legend" id="r-legend"></div><div id="r-radar"></div></div>
+    <div class="card"><h2>Den vs. noc (celkový index, %)</h2><div id="r-daynight"></div></div>
+  </div>
+  <div class="card">
+    <h2>Skóre podle principů (%)</h2>
+    <div id="r-table"></div>
+  </div>
+  <div class="card">
+    <h2>Slabá místa a doporučená opatření</h2>
+    <p class="muted">Kritéria s výsledným skóre pod 1,5 (tj. 0–1). U každého je uvedeno opatření vycházející z literatury.</p>
+    <div id="r-weak"></div>
+  </div>
+</section>
+
+<!-- ============ CRIME ============ -->
+<section class="tab" id="tab-crime" data-print>
+  <div class="card">
+    <h2>Registrovaná kriminalita v místě stanice</h2>
+    <p class="muted">Zapište počty z dat Policie ČR (např. mapa kriminality, žádost dle zák. č. 106/1999 Sb.). Porovnání s auditem slouží k ověření, zda nízké CPTED skóre odpovídá vyšší zátěži (Cozens et al., 2023).</p>
+    <div class="row no-print" style="margin-bottom:10px">
+      <label class="f">Stanice<select id="c-station"></select></label>
+    </div>
+    <div id="c-table"></div>
+  </div>
+  <div class="card">
+    <h2>Souhrn 2018–2025 a CPTED index</h2>
+    <div id="c-summary"></div>
+  </div>
+</section>
+
+<!-- ============ METHOD ============ -->
+<section class="tab" id="tab-method">
+  <div class="card">
+    <h2>Postup terénního auditu</h2>
+    <ol>
+      <li><b>Příprava.</b> Auditoři se seznámí s principy CPTED a vyzkoušejí si hodnocení nanečisto, např. na snímcích Google Street View (Cozens et al., 2023).</li>
+      <li><b>Obchůzka.</b> Každá stanice se prochází po stejné trase přibližně 20 minut: přístupová cesta, vstup a odbavovací hala, podchod či přechod, nástupiště a parkoviště P+R/B+R (Darmawan et al., 2025).</li>
+      <li><b>Den i noc.</b> Audit se provádí mimo špičku ve dne i po setmění. Kritéria označená <span class="badge">noc</span> se hodnotí jen za tmy (Cozens et al., 2023; Darmawan et al., 2025).</li>
+      <li><b>Více auditorů.</b> Doporučují se alespoň dva auditoři na stanici. Jejich hodnocení aplikace slučuje mediánem (Cozens et al., 2023).</li>
+      <li><b>Škála 0–3 a N/A.</b> Čtyřbodová škála s možností „nelze posoudit“ (Darmawan et al., 2025, podle Cozens et al., 2023).</li>
+      <li><b>Fotodokumentace.</b> Číslo fotografie zapisujte do poznámky u příslušného kritéria.</li>
+      <li><b>Vyhodnocení.</b> Pro každý princip se počítá procento z maximálního možného skóre. Celkový index je vážený průměr principů.</li>
+      <li><b>Triangulace.</b> Výsledky porovnejte s registrovanou kriminalitou a s dotazníkem pocitu bezpečí (Cozens et al., 2023; Ceccato, 2019).</li>
+    </ol>
+    <h3>Váhy principů</h3>
+    <div id="m-weights"></div>
+    <p class="muted">Váhy převzaté z Darmawan et al. (2025) jsou jednou z možností. Cozens et al. (2023) považují otázku vážení za otevřenou, proto lze ve výsledcích přepnout na rovnoměrné váhy.</p>
+  </div>
+  <div class="card">
+    <h2>Zdroje (APA 7)</h2>
+    <ul class="refs-list" id="m-refs"></ul>
+  </div>
+</section>
+</main>
+<div id="tip"></div>
+
+<script>
+"use strict";
+/* ================= DATA: principy, kritéria, zdroje ================= */
+const STATIONS_DEFAULT = ["Beroun", "Hořovice", "Zdice"];
+const YEARS = [2018,2019,2020,2021,2022,2023,2024,2025];
+const CRIME_CATS = [
+  {k:"prestupky", l:"Přestupky"},
+  {k:"vytrznictvi", l:"Výtržnictví (§ 358 TZ)"},
+  {k:"tc", l:"Ostatní trestné činy"}
+];
+
+const PRINCIPLES = [
+  {k:"S", name:"Přirozený dohled", w:20},
+  {k:"A", name:"Kontrola přístupu a ochrana cílů", w:11.4},
+  {k:"M", name:"Údržba a image", w:20},
+  {k:"T", name:"Teritorialita", w:11.4},
+  {k:"P", name:"Podpora aktivit", w:18.1},
+  {k:"H", name:"Celkové (holistické) hodnocení", w:19}
+];
+
+const REFS = {
+  brantingham1995:"Brantingham, P., & Brantingham, P. (1995). Criminality of place: Crime generators and crime attractors. European Journal on Criminal Policy and Research, 3(3), 5–26.",
+  ceccato2019:"Ceccato, V. (2019). Fieldwork protocol as a safety inventory tool in public places. Criminal Justice Studies, 32(2), 165–188.",
+  ceccato2022:"Ceccato, V., Gaudelet, N., & Graf, G. (2022). Crime and safety in transit environments: A systematic review of the English and the French literature, 1970–2020. Public Transport, 14, 105–153. https://doi.org/10.1007/s12469-021-00265-1",
+  ceccatoLS2022:"Ceccato, V., & Loukaitou-Sideris, A. (2022). Fear of sexual harassment and its impact on safety perceptions in transit environments: A global perspective. Violence Against Women, 28(1), 26–48. https://doi.org/10.1177/1077801221992874",
+  ceccato2024:"Ceccato, V., Sundling, C., & Gliori, G. (2024). What makes a railway station safe and for whom? The impact of transit environments on passengers’ victimisation and safety perceptions. European Transport Research Review, 16. https://doi.org/10.1186/s12544-024-00641-5",
+  cozens2015:"Cozens, P., & van der Linde, T. (2015). Perceptions of crime prevention through environmental design (CPTED) at Australian railway stations. Journal of Public Transportation, 18(4), 73–92. https://doi.org/10.5038/2375-0901.18.4.5",
+  cozens2023:"Cozens, P., Babb, C., & Stefani, D. (2023). Exploring and developing crime prevention through environmental design (CPTED) audits: An iterative process. Crime Prevention and Community Safety, 25(1), 1–19. https://doi.org/10.1057/s41300-022-00170-0",
+  darmawan2025:"Darmawan, H., Sarker, R., & Currie, G. (2025). A new audit tool to rate station pedestrian access routes using crime prevention through environmental design (CPTED) principles and a gendered perspective. In Australasian Transport Research Forum 2025 Proceedings. Australasian Transport Research Forum.",
+  iso2021:"International Organization for Standardization. (2021). Security and resilience — Protective security — Guidelines for crime prevention through environmental design (ISO Standard No. 22341:2021).",
+  jichova2012:"Jíchová, J., & Temelová, J. (2012). Kriminalita a její percepce ve vnitřním městě: Případová studie pražského Žižkova a Jarova. Geografie, 117(3), 329–348.",
+  kubalova2023:"Kubalová, K., & Loveček, T. (2023). Crime prevention through environmental design of railway stations as a specific soft target. Sustainability, 15(7), 5627. https://doi.org/10.3390/su15075627",
+  mihinjac2019:"Mihinjac, M., & Saville, G. (2019). Third-generation crime prevention through environmental design (CPTED). Social Sciences, 8(6), 182. https://doi.org/10.3390/socsci8060182",
+  newman1973:"Newman, O. (1973). Defensible space: Crime prevention through urban design. Collier Books.",
+  rahaman2016:"Rahaman, M., Currie, G., & Muir, C. (2016). Development and application of a scale to measure station design quality for personal safety. Transportation Research Record, 2540.",
+  sundling2022:"Sundling, C., & Ceccato, V. (2022). The impact of rail-based stations on passengers’ safety perceptions: A systematic review of international evidence. Transportation Research Part F: Traffic Psychology and Behaviour, 86, 99–118.",
+  wilson1982:"Wilson, J. Q., & Kelling, G. L. (1982). Broken windows: The police and neighborhood safety. The Atlantic Monthly, 249(3), 29–38."
+};
+const CITE = {
+  brantingham1995:"Brantingham & Brantingham, 1995", ceccato2019:"Ceccato, 2019", ceccato2022:"Ceccato et al., 2022",
+  ceccatoLS2022:"Ceccato & Loukaitou-Sideris, 2022", ceccato2024:"Ceccato et al., 2024", cozens2015:"Cozens & van der Linde, 2015",
+  cozens2023:"Cozens et al., 2023", darmawan2025:"Darmawan et al., 2025", iso2021:"ISO, 2021", jichova2012:"Jíchová & Temelová, 2012",
+  kubalova2023:"Kubalová & Loveček, 2023", mihinjac2019:"Mihinjac & Saville, 2019", newman1973:"Newman, 1973",
+  rahaman2016:"Rahaman et al., 2016", sundling2022:"Sundling & Ceccato, 2022", wilson1982:"Wilson & Kelling, 1982"
+};
+
+// night:true = hodnotí se jen za tmy
+const ITEMS = [
+ // --- Přirozený dohled
+ {id:"S1",p:"S",t:"Průhledy mezi vstupem, halou, podchodem a nástupišti",h:"Z jednoho místa je vidět na další části stanice, chybí slepá místa a nepřehledné rohy.",rec:"Odstranit nebo zprůhlednit překážky ve výhledu, doplnit zrcadla v nepřehledných rozích, zvážit prosklení stěn.",refs:["rahaman2016","kubalova2023"]},
+ {id:"S2",p:"S",t:"Nástupiště a vstup jsou vidět z okolních ulic, domů a provozoven",h:"„Oči na ulici“: chodci, řidiči nebo obyvatelé okolí na stanici přirozeně dohlédnou.",rec:"Otevřít pohledy z ulice (průhledné oplocení, prořezání zeleně), umisťovat čekací místa do viditelných částí.",refs:["newman1973","cozens2015","darmawan2025"]},
+ {id:"S3",p:"S",t:"Přístřešky a čekárna jsou prosklené",h:"Z čekárny je vidět ven a zvenku dovnitř.",rec:"Při rekonstrukci volit transparentní přístřešky a prosklené čekárny.",refs:["kubalova2023","rahaman2016"]},
+ {id:"S4",p:"S",t:"Žádné úkryty a skrytá zákoutí",h:"Výklenky, prostor za budkami, kontejnery či neužívanými objekty, kde se lze schovat.",rec:"Uzavřít nebo zpřístupnit zákoutí, přemístit objekty vytvářející úkryt.",refs:["newman1973","kubalova2023"]},
+ {id:"S5",p:"S",t:"Zeleň neomezuje výhled",h:"Keře nízké, koruny stromů vyvětvené zhruba do výšky 2 m.",rec:"Pravidelný ořez keřů a vyvětvení stromů podél přístupových cest a nástupišť.",refs:["kubalova2023"]},
+ {id:"S6",p:"S",t:"Kamerový systém pokrývá stanici a je viditelně označen",h:"Vstupy, nástupiště, podchod, parkoviště; informační cedule o kamerách.",rec:"Doplnit kamery do nepokrytých zón (podchod, P+R), označit monitorovaný prostor, napojit na městský kamerový systém.",refs:["kubalova2023","ceccato2022"]},
+ {id:"S7",p:"S",t:"Ve stanici je přítomen personál",h:"Pokladna, výpravčí, ostraha nebo jiný zaměstnanec v době provozu.",rec:"Udržet nebo obnovit obsazení pokladny/odbavení, zajistit hlídkovou činnost policie v rizikových časech.",refs:["ceccato2024"]},
+ {id:"S8",p:"S",t:"Přístupová cesta ke stanici je přehledná",h:"Pěší trasa od centra či zastávky bez dlouhých neprůhledných zdí a odlehlých úseků.",rec:"Nahradit plné zdi průhledným oplocením, nabídnout alternativní trasu přes oživené ulice.",refs:["darmawan2025"]},
+ {id:"S9",p:"S",night:true,t:"Nástupiště jsou rovnoměrně osvětlena",h:"Bez tmavých míst a ostrých přechodů světla a stínu.",rec:"Doplnit osvětlení do tmavých úseků, sjednotit intenzitu a barvu světla.",refs:["sundling2022","kubalova2023"]},
+ {id:"S10",p:"S",night:true,t:"Osvětlení přístupových cest, podchodu a parkoviště",h:"Celá trasa od ulice až k vlaku je za tmy osvětlena.",rec:"Prodloužit veřejné osvětlení na přístupové cesty a P+R/B+R, osvětlit podchod po celé délce.",refs:["sundling2022","darmawan2025"]},
+ {id:"S11",p:"S",night:true,t:"Světlo umožňuje rozpoznat obličej a neoslňuje",h:"Za tmy lze rozeznat tvář protijdoucího, světlo neoslňuje a nevzniká „efekt akvária“ (světlo uvnitř, tma venku).",rec:"Volit světla s dobrým podáním barev, odstranit oslnění, nasvítit i okolí osvětlených prostor.",refs:["ceccato2024"]},
+ // --- Kontrola přístupu
+ {id:"A1",p:"A",t:"Jasně vymezené vstupy a výstupy",h:"Je zřejmé, kudy se do stanice vstupuje a kudy vede pěší trasa.",rec:"Zvýraznit vstupy (osvětlení, značení), sjednotit vedení pěších.",refs:["kubalova2023","iso2021"]},
+ {id:"A2",p:"A",t:"Z nástupiště a podchodu vede více únikových cest",h:"Místo nepůsobí jako past, existuje alternativní cesta pryč.",rec:"Zajistit druhý výstup nebo přechod, u podchodu zvážit přehledný úrovňový přechod.",refs:["cozens2015","jichova2012"]},
+ {id:"A3",p:"A",t:"Oddělení pěších od automobilové dopravy",h:"Bezpečné přechody, chodníky, zálivy pro auta a autobusy.",rec:"Vyznačit přechody, oddělit parkování a zásobování od pěších tras.",refs:["kubalova2023"]},
+ {id:"A4",p:"A",t:"Zabezpečené parkování aut a kol (P+R, B+R)",h:"Přehledné parkoviště, stojany umožňující zamknout rám, případně uzamykatelné boxy.",rec:"Instalovat stojany na rám, uzamykatelné boxy, osvětlit a pokrýt kamerou P+R.",refs:["kubalova2023"]},
+ {id:"A5",p:"A",t:"Odolné vybavení",h:"Lavičky, automaty, přístřešky a tabule odolávají vandalismu.",rec:"Při obnově volit vandalovzdorné materiály, kotvit mobiliář.",refs:["iso2021","darmawan2025"]},
+ {id:"A6",p:"A",t:"Nouzové tlačítko SOS nebo komunikační bod",h:"Funkční, viditelně označený, s napojením na dispečink či policii.",rec:"Doplnit SOS hlásku na nástupiště a do podchodu, označit ji, pravidelně testovat.",refs:["ceccato2022","iso2021"]},
+ {id:"A7",p:"A",t:"Uzavírání prostor mimo provoz nevytváří rizikové kouty",h:"Zamčená čekárna či WC nenutí cestující čekat v odlehlých místech.",rec:"Prodloužit otevírací dobu čekárny nebo zajistit kryté a viditelné čekací místo.",refs:["iso2021"]},
+ // --- Údržba a image
+ {id:"M1",p:"M",t:"Bez graffiti a poškození",h:"Případné tagy a poškození jsou rychle odstraňovány.",rec:"Zavést pravidlo rychlého odstranění graffiti (např. do 48 h), používat antigraffiti nátěry.",refs:["wilson1982","ceccato2024"]},
+ {id:"M2",p:"M",t:"Čistota",h:"Bez odpadků a zápachu, koše jsou vyprázdněné.",rec:"Zvýšit frekvenci úklidu a vyvážení košů, dohodnout odpovědnost obce a správce.",refs:["ceccato2024"]},
+ {id:"M3",p:"M",t:"Osvětlení je funkční",h:"Žádná nesvítící ani blikající svítidla.",rec:"Pravidelná kontrola a rychlá výměna vadných svítidel.",refs:["sundling2022"]},
+ {id:"M4",p:"M",t:"Funkční vybavení",h:"Informační tabule, automaty, rozhlas, výtah.",rec:"Zavést systém hlášení závad a lhůty na opravu.",refs:["ceccato2024"]},
+ {id:"M5",p:"M",t:"Dobrý stav budovy a povrchů",h:"Bez opadané omítky, rozbitých oken a chátrajících neužívaných objektů.",rec:"Opravit fasády a okna, najít využití pro opuštěné objekty nebo je zabezpečit.",refs:["ceccato2024","jichova2012"]},
+ {id:"M6",p:"M",t:"Bez známek nepořádku a incivilit",h:"Lahve, injekční stříkačky, nedopalky mimo vyhrazená místa, stopy po přespávání.",rec:"Cílený úklid, spolupráce se sociálními službami a terénními pracovníky.",refs:["wilson1982","jichova2012"]},
+ // --- Teritorialita
+ {id:"T1",p:"T",t:"Je zřejmé, kdo prostor spravuje",h:"Označení provozovatele, kontakt pro hlášení závad a incidentů.",rec:"Umístit ceduli se správcem a kontaktem (Správa železnic, obec, dopravce).",refs:["newman1973","darmawan2025"]},
+ {id:"T2",p:"T",t:"Zřetelné hranice veřejného, poloveřejného a technického prostoru",h:"Nízké nebo průhledné oplocení místo plných zdí.",rec:"Vymezit prostor průhledným oplocením, povrchem nebo zelení.",refs:["newman1973","kubalova2023"]},
+ {id:"T3",p:"T",t:"Orientační a informační systém",h:"Navigace k nástupištím, mapa okolí, informace o spojích a přestupech.",rec:"Doplnit orientační značení a mapu okolí s vyznačením bezpečných tras.",refs:["iso2021"]},
+ {id:"T4",p:"T",t:"Vyhrazené zóny jsou označené",h:"Místo pro čekání, kouření, parkování.",rec:"Označit zóny a umístit je do dohledu kamer a personálu.",refs:["kubalova2023"]},
+ {id:"T5",p:"T",t:"Prostor působí jako „opečovávaný“",h:"Výzdoba, květiny, místní identita, péče komunity.",rec:"Zapojit obec, školy či spolky do úprav okolí (výsadba, výtvarné prvky).",refs:["mihinjac2019","darmawan2025"]},
+ // --- Podpora aktivit
+ {id:"P1",p:"P",t:"Legitimní aktivity ve stanici",h:"Trafika, kavárna, obchod nebo jiná služba.",rec:"Pronajmout prázdné prostory provozovnám, podporovat službu i ve večerních hodinách.",refs:["ceccato2024","darmawan2025"]},
+ {id:"P2",p:"P",t:"Smíšené využití okolí",h:"Bydlení, obchody a služby zajišťují přítomnost lidí i večer.",rec:"V územním plánu podporovat smíšenou zástavbu v okolí stanice.",refs:["darmawan2025","cozens2015"]},
+ {id:"P3",p:"P",t:"Přítomnost dalších lidí v době auditu",h:"Stanice nepůsobí opuštěně.",rec:"Koncentrovat čekání do jedné oživené zóny, podpořit návaznost spojů.",refs:["sundling2022","ceccato2024"]},
+ {id:"P4",p:"P",t:"Vybavení pro čekání",h:"Lavičky, krytý přístřešek, WC v přehledné části stanice.",rec:"Umístit čekací místa do nejvíce sledované části nástupiště.",refs:["darmawan2025"]},
+ {id:"P5",p:"P",t:"Napojení na pěší, cyklistickou síť a autobusy",h:"Navazující chodníky, cyklotrasy, zastávka BUS v blízkosti.",rec:"Doplnit chodníky a cyklotrasy, přiblížit zastávky BUS ke vstupu.",refs:["darmawan2025"]},
+ {id:"P6",p:"P",t:"Bez generátorů a atraktorů kriminality v bezprostředním okolí",h:"Nonstop bary, herny, opuštěné areály (vyšší skóre = méně rizikových provozů).",rec:"Regulovat provozní dobu rizikových provozoven obecní vyhláškou, cílit hlídkovou činnost.",refs:["brantingham1995","jichova2012"]},
+ // --- Holistické
+ {id:"H1",p:"H",t:"Celkový pocit bezpečí auditora/ky při obchůzce",h:"Subjektivní dojem z průchodu celou trasou.",rec:"Porovnat s dotazníkem cestujících a identifikovat konkrétní místa obav.",refs:["darmawan2025","cozens2023"]},
+ {id:"H2",p:"H",t:"Bezbariérovost",h:"Rampa nebo výtah, vodicí prvky; osoby se sníženou pohyblivostí jsou zranitelnější.",rec:"Zajistit bezbariérový přístup na všechna nástupiště.",refs:["ceccato2024"]},
+ {id:"H3",p:"H",t:"Bezpečnost z pohledu žen",h:"Trasa bez míst, kde by se ženy mohly cítit ohroženy (obtěžování, izolace).",rec:"Zapojit ženy do bezpečnostních procházek, upravit nejproblematičtější úseky trasy.",refs:["darmawan2025","ceccatoLS2022"]},
+ {id:"H4",p:"H",t:"Informace o bezpečnosti a pomoci",h:"Kontakt na policii / městskou policii, linku pomoci, informace o kamerách.",rec:"Vyvěsit bezpečnostní kontakty na viditelném místě a v jízdních řádech.",refs:["iso2021"]},
+ {id:"H5",p:"H",t:"Spolupráce aktérů a zapojení komunity",h:"Obec, Správa železnic, dopravce a policie spolupracují; zjistit rozhovorem.",rec:"Ustavit pracovní skupinu pro bezpečnost stanice v rámci obecní strategie prevence kriminality.",refs:["mihinjac2019","sundling2022"]},
+ {id:"H6",p:"H",t:"Bezpečné okolí stanice (do cca 500 m)",h:"Opuštěné areály, riziková místa, místa výskytu problémových skupin.",rec:"Zahrnout okolí stanice do plánu prevence kriminality obce, revitalizovat opuštěné plochy.",refs:["kubalova2023","jichova2012"]}
+];
+
+/* ================= STAV ================= */
+const LS = "cpted-audit-stanic-v1";
+let store = load();
+let current = blankAudit();
+
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(LS)); if(d && d.audits) return d; }catch(e){}
+  return {stations:[...STATIONS_DEFAULT], audits:[], crime:{}};
+}
+function persist(){ try{ localStorage.setItem(LS, JSON.stringify(store)); return true; }catch(e){ return false; } }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function blankAudit(){
+  const now = new Date();
+  return {id:null, station:store.stations[0], date:now.toISOString().slice(0,10), time:now.toTimeString().slice(0,5),
+    daynight:"den", auditor:"", weather:"", people:"", notes:"", scores:{}, itemNotes:{}};
+}
+const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = id => document.getElementById(id);
+
+/* ================= VÝPOČTY ================= */
+// skóre kritéria v jednom auditu: 0–3, nebo null (N/A, nevyplněno, noční kritérium ve dne)
+function itemScore(a, item){
+  if(item.night && a.daynight !== "noc") return null;
+  const v = a.scores[item.id];
+  return (v === undefined || v === "na" || v === null || v === "") ? null : Number(v);
+}
+function median(arr){ const s=[...arr].sort((a,b)=>a-b), m=Math.floor(s.length/2); return s.length%2? s[m] : (s[m-1]+s[m])/2; }
+function mean(arr){ return arr.reduce((a,b)=>a+b,0)/arr.length; }
+
+// agregované skóre kritérií pro skupinu auditů
+function aggregateItems(audits, agg){
+  const out = {};
+  for(const it of ITEMS){
+    const vals = audits.map(a=>itemScore(a,it)).filter(v=>v!==null);
+    out[it.id] = vals.length ? (agg==="mean"? mean(vals) : median(vals)) : null;
+  }
+  return out;
+}
+function principleScores(itemVals){
+  const res = {};
+  for(const p of PRINCIPLES){
+    const vals = ITEMS.filter(i=>i.p===p.k).map(i=>itemVals[i.id]).filter(v=>v!==null);
+    res[p.k] = vals.length ? 100*vals.reduce((a,b)=>a+b,0)/(3*vals.length) : null;
+  }
+  return res;
+}
+function overallIndex(pScores, weightMode){
+  let num=0, den=0;
+  for(const p of PRINCIPLES){
+    const v = pScores[p.k]; if(v===null) continue;
+    const w = weightMode==="equal" ? 1 : p.w;
+    num += w*v; den += w;
+  }
+  return den ? num/den : null;
+}
+function stationResult(station, filter, agg, weights){
+  const audits = store.audits.filter(a=>a.station===station && (filter==="all" || a.daynight===filter));
+  const items = aggregateItems(audits, agg);
+  const pr = principleScores(items);
+  return {n:audits.length, items, pr, index: overallIndex(pr, weights)};
+}
+
+/* ================= UI: AUDIT ================= */
+function fillStationSelects(){
+  for(const id of ["f-station","c-station"]){
+    const sel=$(id), v=sel.value;
+    sel.innerHTML = store.stations.map(s=>`<option>${esc(s)}</option>`).join("") + (id==="f-station"?`<option value="__new">+ přidat stanici…</option>`:"");
+    if(store.stations.includes(v)) sel.value=v;
+  }
+}
+function renderItems(){
+  const html = PRINCIPLES.map(p=>{
+    const its = ITEMS.filter(i=>i.p===p.k);
+    return `<div class="principle"><h3><span>${esc(p.name)}</span><span class="badge">${its.length} kritérií · váha ${p.w} %</span></h3>` +
+    its.map(it=>{
+      const v = current.scores[it.id];
+      const off = it.night && current.daynight!=="noc";
+      const opts = ["0","1","2","3","na"].map(o=>`<label><input type="radio" name="sc-${it.id}" value="${o}" ${String(v)===o?"checked":""} ${off?"disabled":""}><span>${o==="na"?"N/A":o}</span></label>`).join("");
+      return `<div class="item ${off?"na-night":""}" data-id="${it.id}">
+        <div><div class="t">${it.id}. ${esc(it.t)} ${it.night?'<span class="badge">noc</span>':''}</div>
+        <div class="h">${esc(it.h)}</div>
+        <div class="refs">${it.refs.map(r=>CITE[r]).join("; ")}</div></div>
+        <div class="scale" role="radiogroup" aria-label="Skóre ${it.id}">${opts}</div>
+        <div class="note"><textarea rows="1" data-note="${it.id}" placeholder="Poznámka, místo, č. fotografie" ${off?"disabled":""}>${esc(current.itemNotes[it.id]||"")}</textarea></div>
+      </div>`;
+    }).join("") + `</div>`;
+  }).join("");
+  $("items").innerHTML = html;
+  updateProgress();
+}
+function updateProgress(){
+  const applicable = ITEMS.filter(i=>!(i.night && current.daynight!=="noc"));
+  const done = applicable.filter(i=>current.scores[i.id]!==undefined).length;
+  $("f-progress").style.width = (100*done/applicable.length)+"%";
+  $("f-progress-text").textContent = `Vyplněno ${done} z ${applicable.length} kritérií` + (current.daynight!=="noc" ? " (noční kritéria se ve dne nehodnotí)" : "");
+}
+function formToCurrent(){
+  current.station=$("f-station").value; current.date=$("f-date").value; current.time=$("f-time").value;
+  current.daynight=$("f-daynight").value; current.auditor=$("f-auditor").value.trim(); current.weather=$("f-weather").value.trim();
+  current.people=$("f-people").value; current.notes=$("f-notes").value;
+}
+function currentToForm(){
+  $("f-station").value=current.station; $("f-date").value=current.date; $("f-time").value=current.time;
+  $("f-daynight").value=current.daynight; $("f-auditor").value=current.auditor; $("f-weather").value=current.weather;
+  $("f-people").value=current.people; $("f-notes").value=current.notes;
+  $("audit-title").textContent = current.id ? "Úprava auditu" : "Nový audit";
+  renderItems();
+}
+$("items").addEventListener("change", e=>{
+  const m = e.target.name && e.target.name.match(/^sc-(.+)$/);
+  if(m){ current.scores[m[1]] = e.target.value; updateProgress(); }
+});
+$("items").addEventListener("input", e=>{
+  const id = e.target.dataset.note; if(id) current.itemNotes[id] = e.target.value;
+});
+$("f-daynight").addEventListener("change", ()=>{ formToCurrent(); renderItems(); });
+$("f-station").addEventListener("change", e=>{
+  if(e.target.value==="__new"){
+    const n = (prompt("Název nové stanice:")||"").trim();
+    if(n && !store.stations.includes(n)){ store.stations.push(n); persist(); }
+    fillStationSelects(); e.target.value = n && store.stations.includes(n) ? n : current.station;
+  }
+});
+$("btn-save").addEventListener("click", ()=>{
+  formToCurrent();
+  if(!current.auditor){ if(!confirm("Není vyplněn auditor. Přesto uložit?")) return; }
+  if(!current.id){ current.id = uid(); store.audits.push(JSON.parse(JSON.stringify(current))); }
+  else { const i = store.audits.findIndex(a=>a.id===current.id); store.audits[i] = JSON.parse(JSON.stringify(current)); }
+  const ok = persist();
+  $("save-msg").textContent = ok ? `Uloženo (${new Date().toLocaleTimeString("cs-CZ")}).` : "Uložení selhalo – exportujte data do JSON.";
+  $("audit-title").textContent = "Úprava auditu";
+  renderList();
+});
+$("btn-new").addEventListener("click", ()=>{
+  if(Object.keys(current.scores).length && !current.id && !confirm("Neuložené hodnocení se ztratí. Pokračovat?")) return;
+  current = blankAudit(); currentToForm(); $("save-msg").textContent="";
+});
+
+/* ================= UI: SEZNAM ================= */
+function renderList(){
+  if(!store.audits.length){ $("audit-list").innerHTML = `<p class="muted">Zatím žádné audity.</p>`; return; }
+  const rows = [...store.audits].sort((a,b)=>(a.station+a.date).localeCompare(b.station+b.date)).map(a=>{
+    const pr = principleScores(aggregateItems([a],"median")), idx = overallIndex(pr,"darmawan");
+    const filled = Object.keys(a.scores).length;
+    return `<tr><td>${esc(a.station)}</td><td>${esc(a.date)} ${esc(a.time)}</td><td>${a.daynight==="noc"?"noc":"den"}</td><td>${esc(a.auditor)}</td>
+      <td class="num">${filled}</td><td class="num">${idx===null?"–":idx.toFixed(1)+" %"}</td>
+      <td class="no-print"><button class="btn" data-edit="${a.id}">Upravit</button> <button class="btn danger" data-del="${a.id}">Smazat</button></td></tr>`;
+  }).join("");
+  $("audit-list").innerHTML = `<table><thead><tr><th>Stanice</th><th>Datum</th><th>Doba</th><th>Auditor/ka</th><th class="num">Hodnoceno</th><th class="num">Index</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+$("audit-list").addEventListener("click", e=>{
+  const ed = e.target.dataset.edit, del = e.target.dataset.del;
+  if(ed){ current = JSON.parse(JSON.stringify(store.audits.find(a=>a.id===ed))); currentToForm(); switchTab("audit"); }
+  if(del && confirm("Opravdu smazat tento audit?")){ store.audits = store.audits.filter(a=>a.id!==del); persist(); renderList(); }
+});
+
+/* ================= EXPORT / IMPORT ================= */
+function download(name, text, type){
+  const blob = new Blob([text], {type}); const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+$("btn-export-json").addEventListener("click", ()=> download(`cpted-audit-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(store,null,2), "application/json"));
+$("btn-export-csv").addEventListener("click", ()=>{
+  const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
+  const head = ["audit_id","stanice","datum","cas","doba","auditor","pocasi","pocet_osob","kriterium","princip","popis","skore","poznamka"];
+  const lines = [head.join(";")];
+  for(const a of store.audits) for(const it of ITEMS){
+    const s = itemScore(a,it);
+    lines.push([a.id,a.station,a.date,a.time,a.daynight,a.auditor,a.weather,a.people,it.id,it.p,it.t, s===null?"NA":s, a.itemNotes[it.id]||""].map(q).join(";"));
+  }
+  download(`cpted-audit-${new Date().toISOString().slice(0,10)}.csv`, "﻿"+lines.join("\r\n"), "text/csv");
+});
+$("file-import").addEventListener("change", e=>{
+  const f = e.target.files[0]; if(!f) return;
+  f.text().then(t=>{
+    const d = JSON.parse(t);
+    if(!d.audits) throw new Error("Soubor neobsahuje audity.");
+    const mode = store.audits.length ? confirm("OK = přidat k existujícím auditům, Zrušit = nahradit všechna data") : true;
+    if(mode){
+      const ids = new Set(store.audits.map(a=>a.id));
+      d.audits.forEach(a=>{ if(!ids.has(a.id)) store.audits.push(a); });
+      (d.stations||[]).forEach(s=>{ if(!store.stations.includes(s)) store.stations.push(s); });
+      store.crime = Object.assign({}, d.crime||{}, store.crime);
+    } else store = d;
+    persist(); refreshAll(); alert("Data načtena.");
+  }).catch(err=>alert("Import selhal: "+err.message));
+  e.target.value="";
+});
+$("btn-clear").addEventListener("click", ()=>{
+  if(confirm("Smazat všechny audity i data o kriminalitě? Nejprve si udělejte zálohu.")){
+    store = {stations:[...STATIONS_DEFAULT], audits:[], crime:{}}; persist(); current = blankAudit(); refreshAll();
+  }
+});
+$("btn-demo").addEventListener("click", ()=>{
+  if(!confirm("Vložit smyšlená ukázková data pro vyzkoušení? (Lze je pak smazat.)")) return;
+  const base = {Beroun:1.6, "Hořovice":2.0, Zdice:2.3};
+  let seed = 7; const rnd = ()=>{ seed=(seed*9301+49297)%233280; return seed/233280; };
+  for(const st of STATIONS_DEFAULT) for(const dn of ["den","noc"]) for(const au of ["A","B"]){
+    const a = blankAudit(); a.id=uid(); a.station=st; a.daynight=dn; a.auditor="UKÁZKA "+au; a.date="2026-11-1"+(dn==="den"?"4":"5");
+    a.time = dn==="den"?"10:30":"19:30";
+    for(const it of ITEMS){ if(it.night && dn!=="noc") continue;
+      let v = Math.round(base[st] + (dn==="noc"?-0.5:0) + (rnd()-0.5)*1.6); a.scores[it.id]=String(Math.max(0,Math.min(3,v))); }
+    store.audits.push(a);
+  }
+  persist(); refreshAll(); alert("Ukázková data vložena (auditor „UKÁZKA“).");
+});
+
+/* ================= UI: VÝSLEDKY ================= */
+const SERIES = ["var(--series-1)","var(--series-2)","var(--series-3)"];
+function stationColor(s){ const i = store.stations.indexOf(s); return i<3 ? SERIES[i] : "var(--text-secondary)"; }
+const fmt = v => v===null||v===undefined||isNaN(v) ? "–" : v.toFixed(1);
+const tip = $("tip");
+function showTip(e, html){ tip.innerHTML = html; tip.style.display="block"; tip.style.left=(e.clientX+12)+"px"; tip.style.top=(e.clientY+12)+"px"; }
+function hideTip(){ tip.style.display="none"; }
+document.addEventListener("mousemove", e=>{ const t = e.target.closest("[data-tip]"); t ? showTip(e, t.dataset.tip) : hideTip(); });
+
+function renderResults(){
+  const filter=$("r-filter").value, agg=$("r-agg").value, w=$("r-weights").value;
+  const stations = store.stations.filter(s=>store.audits.some(a=>a.station===s));
+  if(!stations.length){
+    ["r-summary","r-radar","r-daynight","r-table","r-weak"].forEach(id=>$(id).innerHTML=`<p class="muted">Zatím nejsou uloženy žádné audity.</p>`);
+    $("r-legend").innerHTML=""; return;
+  }
+  const R = Object.fromEntries(stations.map(s=>[s, stationResult(s,filter,agg,w)]));
+  // souhrn
+  $("r-summary").innerHTML = `<table><thead><tr><th>Stanice</th><th class="num">Počet auditů</th><th class="num">CPTED index</th><th style="width:45%"></th></tr></thead><tbody>` +
+    stations.map(s=>{ const r=R[s]; return `<tr><td><b>${esc(s)}</b></td><td class="num">${r.n}</td><td class="num"><b>${fmt(r.index)} %</b></td>
+    <td><svg width="100%" height="14" viewBox="0 0 100 14" preserveAspectRatio="none"><rect x="0" y="3" width="100" height="8" rx="4" fill="var(--grid)"/>
+    ${r.index!==null?`<rect x="0" y="3" width="${r.index}" height="8" rx="4" fill="${stationColor(s)}"/>`:""}</svg></td></tr>`; }).join("") + `</tbody></table>
+    <p class="muted">Index = vážený průměr procentního skóre šesti principů. Vyšší hodnota znamená prostředí příznivější z hlediska prevence kriminality.</p>`;
+  // legenda + radar
+  $("r-legend").innerHTML = stations.map(s=>`<span><i style="background:${stationColor(s)}"></i>${esc(s)}</span>`).join("");
+  $("r-radar").innerHTML = radarSVG(stations, R);
+  // den/noc
+  $("r-daynight").innerHTML = dayNightSVG(stations, agg, w);
+  // tabulka principů
+  $("r-table").innerHTML = `<table><thead><tr><th>Princip</th><th class="num">Váha</th>${stations.map(s=>`<th class="num">${esc(s)}</th>`).join("")}</tr></thead><tbody>` +
+    PRINCIPLES.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${w==="equal"?"1/6":p.w+" %"}</td>${stations.map(s=>`<td class="num">${fmt(R[s].pr[p.k])}</td>`).join("")}</tr>`).join("") +
+    `<tr><th>Celkový index</th><th></th>${stations.map(s=>`<th class="num">${fmt(R[s].index)}</th>`).join("")}</tr></tbody></table>`;
+  // slabá místa
+  $("r-weak").innerHTML = stations.map(s=>{
+    const weak = ITEMS.filter(it=>R[s].items[it.id]!==null && R[s].items[it.id] < 1.5)
+      .sort((a,b)=>R[s].items[a.id]-R[s].items[b.id]);
+    return `<h3>${esc(s)}</h3>` + (weak.length ? `<ul class="weak">` + weak.map(it=>{
+      const notes = store.audits.filter(a=>a.station===s && a.itemNotes[it.id]).map(a=>a.itemNotes[it.id]);
+      return `<li><b>${it.id}. ${esc(it.t)}</b> – skóre ${fmt(R[s].items[it.id])}<br><span class="muted">Opatření:</span> ${esc(it.rec)} <span class="muted">(${it.refs.map(r=>CITE[r]).join("; ")})</span>${notes.length?`<br><span class="muted">Poznámky z terénu: ${esc(notes.join(" | "))}</span>`:""}</li>`;
+    }).join("") + `</ul>` : `<p class="muted">Žádné kritérium se skóre pod 1,5.</p>`);
+  }).join("");
+}
+
+function radarSVG(stations, R){
+  const W=380, H=340, cx=W/2, cy=H/2+4, rad=118, n=PRINCIPLES.length;
+  const pt = (i,v)=>{ const ang = -Math.PI/2 + 2*Math.PI*i/n; return [cx+Math.cos(ang)*rad*v/100, cy+Math.sin(ang)*rad*v/100]; };
+  let g = "";
+  for(const lv of [25,50,75,100]){
+    g += `<polygon points="${PRINCIPLES.map((_,i)=>pt(i,lv).join(",")).join(" ")}" fill="none" stroke="var(--grid)" stroke-width="1"/>`;
+  }
+  g += `<text x="${cx+5}" y="${cy-rad*0.5+12}" font-size="10">50 %</text>`;
+  PRINCIPLES.forEach((p,i)=>{
+    const [x,y] = pt(i,100); g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--grid)"/>`;
+    const [lx,ly] = pt(i,118); const anchor = Math.abs(lx-cx)<5 ? "middle" : (lx>cx?"start":"end");
+    const short = {S:"Dohled",A:"Přístup",M:"Údržba",T:"Teritorialita",P:"Aktivity",H:"Holistické"}[p.k];
+    g += `<text x="${lx}" y="${ly+4}" text-anchor="${anchor}">${short}</text>`;
+  });
+  for(const s of stations){
+    const pts = PRINCIPLES.map((p,i)=>pt(i, R[s].pr[p.k]??0));
+    g += `<polygon points="${pts.map(p=>p.join(",")).join(" ")}" fill="${stationColor(s)}" fill-opacity=".10" stroke="${stationColor(s)}" stroke-width="2" stroke-linejoin="round"/>`;
+    pts.forEach((p,i)=>{ const pr=PRINCIPLES[i];
+      g += `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${stationColor(s)}" stroke="var(--surface-1)" stroke-width="2"/>
+            <circle cx="${p[0]}" cy="${p[1]}" r="11" fill="transparent" data-tip="<b>${esc(s)}</b><br>${esc(pr.name)}: ${fmt(R[s].pr[pr.k])} %"/>`; });
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Radarový graf skóre principů CPTED">${g}</svg>`;
+}
+
+function dayNightSVG(stations, agg, w){
+  const rows = stations.map(s=>({s, d:stationResult(s,"den",agg,w), n:stationResult(s,"noc",agg,w)}));
+  const W=380, rowH=62, H=rows.length*rowH+30, x0=90, x1=W-50, sc=v=>x0+(x1-x0)*v/100;
+  let g = "";
+  for(const t of [0,25,50,75,100]) g += `<line x1="${sc(t)}" x2="${sc(t)}" y1="6" y2="${H-22}" stroke="var(--grid)"/><text x="${sc(t)}" y="${H-6}" text-anchor="middle" font-size="10">${t}</text>`;
+  rows.forEach((r,i)=>{
+    const y = 12+i*rowH;
+    g += `<text x="0" y="${y+24}" style="fill:var(--text-primary);font-weight:600">${esc(r.s)}</text>`;
+    [["den",r.d,1],["noc",r.n,0.45]].forEach(([lab,res,op],j)=>{
+      const yy = y+j*22, v = res.index;
+      g += `<text x="${x0-6}" y="${yy+13}" text-anchor="end" font-size="11">${lab}</text>`;
+      if(v!==null){
+        g += `<rect x="${x0}" y="${yy+3}" width="${Math.max(0,sc(v)-x0)}" height="14" rx="4" fill="${stationColor(r.s)}" fill-opacity="${op}" ${op<1?`stroke="${stationColor(r.s)}" stroke-width="1.5"`:""} data-tip="<b>${esc(r.s)}</b> – ${lab}<br>index ${fmt(v)} % (${res.n} audit${res.n===1?"":"y/ů"})"/>`;
+        g += `<text x="${sc(v)+5}" y="${yy+14}" font-size="11">${fmt(v)}</text>`;
+      } else g += `<text x="${x0+4}" y="${yy+14}" font-size="11">bez auditu</text>`;
+    });
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Porovnání indexu ve dne a v noci">${g}</svg>
+  <p class="muted">Plný sloupec = den, světlý s obrysem = noc. Noční audit zahrnuje i kritéria osvětlení.</p>`;
+}
+["r-filter","r-agg","r-weights"].forEach(id=>$(id).addEventListener("change", renderResults));
+
+/* ================= UI: KRIMINALITA ================= */
+function renderCrime(){
+  const st = $("c-station").value || store.stations[0];
+  const d = store.crime[st] || {};
+  $("c-table").innerHTML = `<table><thead><tr><th>Rok</th>${CRIME_CATS.map(c=>`<th class="num">${c.l}</th>`).join("")}<th class="num">Celkem</th></tr></thead><tbody>` +
+    YEARS.map(y=>{ const r = d[y]||{}; const tot = CRIME_CATS.reduce((a,c)=>a+(Number(r[c.k])||0),0);
+      return `<tr><td>${y}</td>${CRIME_CATS.map(c=>`<td class="num"><input type="number" min="0" style="width:90px;text-align:right" data-y="${y}" data-k="${c.k}" value="${r[c.k]??""}"></td>`).join("")}<td class="num">${tot||"–"}</td></tr>`; }).join("") +
+    `</tbody></table>`;
+  renderCrimeSummary();
+}
+$("c-station").addEventListener("change", renderCrime);
+$("c-table").addEventListener("change", e=>{
+  const y=e.target.dataset.y, k=e.target.dataset.k; if(!y) return;
+  const st=$("c-station").value; store.crime[st] = store.crime[st]||{}; store.crime[st][y] = store.crime[st][y]||{};
+  store.crime[st][y][k] = e.target.value===""? "" : Number(e.target.value); persist(); renderCrime();
+});
+function renderCrimeSummary(){
+  const sum = (st,k)=>YEARS.reduce((a,y)=>a+(Number(store.crime[st]?.[y]?.[k])||0),0);
+  $("c-summary").innerHTML = `<table><thead><tr><th>Stanice</th>${CRIME_CATS.map(c=>`<th class="num">${c.l}</th>`).join("")}<th class="num">Celkem</th><th class="num">CPTED index</th></tr></thead><tbody>` +
+    store.stations.map(s=>{ const tot = CRIME_CATS.reduce((a,c)=>a+sum(s,c.k),0); const idx = stationResult(s,"all","median","darmawan").index;
+      return `<tr><td>${esc(s)}</td>${CRIME_CATS.map(c=>`<td class="num">${sum(s,c.k)||"–"}</td>`).join("")}<td class="num"><b>${tot||"–"}</b></td><td class="num">${fmt(idx)}${idx===null?"":" %"}</td></tr>`; }).join("") +
+    `</tbody></table><p class="muted">Pozor na malý počet případů a rozdílnou frekvenci cestujících – vhodné je přepočítat na počet odbavených cestujících nebo obyvatel (Andresen &amp; Jenion, 2010).</p>`;
+}
+
+/* ================= METODIKA ================= */
+function renderMethod(){
+  $("m-weights").innerHTML = `<table><tbody>${PRINCIPLES.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${p.w} %</td><td class="num muted">${ITEMS.filter(i=>i.p===p.k).length} kritérií</td></tr>`).join("")}</tbody></table>`;
+  const all = {...REFS, andresen2010:"Andresen, M. A., & Jenion, G. W. (2010). Ambient populations and the calculation of crime rates and risk. Security Journal, 23(2), 114–133."};
+  $("m-refs").innerHTML = Object.values(all).sort((a,b)=>a.localeCompare(b,"cs")).map(r=>`<li>${esc(r).replace(/(https:\/\/doi\.org\/\S+)/,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</li>`).join("");
+}
+
+/* ================= NAVIGACE ================= */
+function switchTab(name){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.tab===name));
+  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("active", s.id==="tab-"+name));
+  if(name==="results") renderResults();
+  if(name==="crime") renderCrime();
+  if(name==="list") renderList();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click", ()=>switchTab(b.dataset.tab)));
+function refreshAll(){ fillStationSelects(); currentToForm(); renderList(); renderResults(); renderCrime(); }
+
+fillStationSelects(); currentToForm(); renderList(); renderMethod();
+</script>
+</body>
+</html>
