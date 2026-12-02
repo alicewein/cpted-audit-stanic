@@ -36,7 +36,7 @@ Výpočet: skóre principu = součet bodů ÷ (3 × počet hodnocených kritéri
 
 ## Zdroje (APA 7)
 
-Úplný seznam je v aplikaci na záložce **Metodika a zdroje**. Před citací v práci ověřte údaje (zejména rozsah stran) v originálech. U některých položek nebylo možné všechny údaje dohledat.
+Zkrácené odkazy jsou v aplikaci u jednotlivých kritérií. Před citací v práci ověřte údaje (zejména rozsah stran) v originálech. U některých položek nebylo možné všechny údaje dohledat.
 
 ## Licence
 
