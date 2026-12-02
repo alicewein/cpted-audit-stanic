@@ -171,7 +171,7 @@ svg text{fill:var(--text-secondary);font-size:12px}
     <div class="row">
       <label class="f">Zahrnout audity<select id="r-filter"><option value="all">den i noc</option><option value="den">jen den</option><option value="noc">jen noc</option></select></label>
       <label class="f">Agregace více auditů<select id="r-agg"><option value="median">medián (doporučeno)</option><option value="mean">průměr</option></select></label>
-      <label class="f">Váhy principů<select id="r-weights"><option value="darmawan">dle Darmawan et al. (2025)</option><option value="equal">rovnoměrné</option></select></label>
+      <label class="f">Váhy principů<select id="r-weights"><option value="darmawan">dle Darmawan et al. (2025)</option><option value="equal">rovnoměrné (včetně designu produktů)</option></select></label>
       <button class="btn" onclick="try{window.print()}catch(e){}" style="align-self:flex-end">Tisk / PDF</button>
     </div>
   </div>
@@ -214,18 +214,14 @@ svg text{fill:var(--text-secondary);font-size:12px}
 <section class="tab" id="tab-method">
   <div class="card">
     <h2>Postup terénního auditu</h2>
-    <ol>
-      <li><b>Příprava.</b> Auditoři se seznámí s principy CPTED a vyzkoušejí si hodnocení nanečisto, např. na snímcích Google Street View (Cozens et al., 2023).</li>
-      <li><b>Obchůzka.</b> Každá stanice se prochází po stejné trase přibližně 20 minut: přístupová cesta, vstup a odbavovací hala, podchod či přechod, nástupiště a parkoviště P+R/B+R (Darmawan et al., 2025).</li>
-      <li><b>Den i noc.</b> Audit se provádí mimo špičku ve dne i po setmění. Kritéria označená <span class="badge">noc</span> se hodnotí jen za tmy (Cozens et al., 2023; Darmawan et al., 2025).</li>
-      <li><b>Více auditorů.</b> Doporučují se alespoň dva auditoři na stanici. Jejich hodnocení aplikace slučuje mediánem (Cozens et al., 2023).</li>
-      <li><b>Škála 0–3 a N/A.</b> Čtyřbodová škála s možností „nelze posoudit“ (Darmawan et al., 2025, podle Cozens et al., 2023).</li>
-      <li><b>Fotodokumentace.</b> Číslo fotografie zapisujte do poznámky u příslušného kritéria.</li>
-      <li><b>Vyhodnocení.</b> Pro každý princip se počítá procento z maximálního možného skóre. Celkový index je vážený průměr principů.</li>
-      <li><b>Triangulace.</b> Výsledky porovnejte s registrovanou kriminalitou a s dotazníkem pocitu bezpečí (Cozens et al., 2023; Ceccato, 2019).</li>
-    </ol>
+    <p>Terénní audit vychází z protokolu, který pro hodnocení přístupových tras k železničním stanicím navrhli Darmawan et al. (2025) a který navazuje na postupně zpřesňovaný auditní nástroj Cozense et al. (2023). Před vlastním šetřením se auditoři seznamují s principy CPTED a hodnocení si ověřují na zkušebních lokalitách prostřednictvím snímků Google Street View. Tento postup doporučují Cozens et al. (2023) jako způsob, jak sjednotit posuzování mezi jednotlivými hodnotiteli.</p>
+    <p>Každá stanice je procházena po předem stanovené trase v délce přibližně 20 minut. Trasa zahrnuje přístupovou cestu, vstup a odbavovací halu, podchod nebo přechod přes koleje, nástupiště a parkoviště P+R a B+R (srov. Darmawan et al., 2025). Šetření probíhá mimo dopravní špičku, a to ve dne i po setmění, neboť řada charakteristik prostředí, zejména osvětlení a přítomnost dalších osob, se v průběhu dne mění. Kritéria týkající se osvětlení se proto hodnotí pouze při nočním auditu (Cozens et al., 2023; Darmawan et al., 2025).</p>
+    <p>Hodnocení provádějí nejméně dva auditoři nezávisle na sobě. Jejich výsledky jsou následně sloučeny pomocí mediánu, který je méně citlivý na krajní hodnoty jednotlivého hodnotitele (Cozens et al., 2023). Kritéria se posuzují na čtyřbodové škále od 0 (nevyhovuje) do 3 (plně vyhovuje). Pokud se daný prvek v místě nenachází nebo jej nelze posoudit, je kritérium označeno jako nehodnotitelné a do výpočtu se nezapočítává (Darmawan et al., 2025). Pozorování jsou doplněna fotodokumentací, jejíž číslování se uvádí u příslušného kritéria.</p>
+    <p>Pro každý princip CPTED se vypočítá podíl dosaženého skóre na maximálním možném počtu bodů. Celkový index stanice představuje vážený průměr těchto hodnot, přičemž váhy principů jsou převzaty ze studie Darmawan et al. (2025). Protože Cozens et al. (2023) považují otázku vážení za dosud nevyřešenou, uvádějí se výsledky pro srovnání i při rovnoměrném vážení. Zjištění z auditu jsou nakonec porovnána s registrovanou kriminalitou v místě stanic a s výsledky dotazníkového šetření pocitu bezpečí cestujících. Tím je umožněna triangulace objektivních a subjektivních ukazatelů (Ceccato, 2019; Cozens et al., 2023).</p>
     <h3>Váhy principů</h3>
     <div id="m-weights"></div>
+    <h3>Design produktů a mobiliáře</h3>
+    <p>Doplňkový modul D1–D8 vychází z přístupu <i>Design Against Crime</i> (DAC). Ten navrhuje výrobky, mobiliář a vybavení tak, aby se ztížila jejich krádež, poškození nebo zneužití, a přitom zůstal zachován jejich účel (Ekblom, 2008; Environmentální kriminologie, s. 144–145). Rizikovost předmětů pomáhá posoudit Clarkův akronym CRAVED (Clarke, 1999). Modul se vykazuje samostatně, protože Darmawan et al. (2025) s ním ve vahách nepočítají.</p>
     <p class="muted">Váhy převzaté z Darmawan et al. (2025) jsou jednou z možností. Cozens et al. (2023) považují otázku vážení za otevřenou, proto lze ve výsledcích přepnout na rovnoměrné váhy.</p>
   </div>
   <div class="card">
@@ -254,10 +250,15 @@ const PRINCIPLES = [
   {k:"M", name:"Údržba a image", w:20},
   {k:"T", name:"Teritorialita", w:11.4},
   {k:"P", name:"Podpora aktivit", w:18.1},
-  {k:"H", name:"Celkové (holistické) hodnocení", w:19}
+  {k:"H", name:"Celkové (holistické) hodnocení", w:19},
+  {k:"D", name:"Design produktů a mobiliáře (DAC)", w:0, extra:true}
 ];
 
 const REFS = {
+  clarke1999:"Clarke, R. V. (1999). Hot products: Understanding, anticipating and reducing demand for stolen goods (Police Research Series Paper 112). Home Office.",
+  crowe2000:"Crowe, T. D. (2000). Crime prevention through environmental design: Applications of architectural design and space management concepts (2nd ed.). Butterworth-Heinemann.",
+  ekblom2008:"Ekblom, P. (2008). Designing products against crime. In R. Wortley & L. Mazerolle (Eds.), Environmental criminology and crime analysis (pp. 195–220). Willan Publishing.",
+  envkrim:"[Autor/ka – doplnit] ([rok]). Environmentální kriminologie [podkap. 7.4 Prevence prostřednictvím designu produktů, s. 144–145]. [Nakladatel – doplnit].",
   brantingham1995:"Brantingham, P., & Brantingham, P. (1995). Criminality of place: Crime generators and crime attractors. European Journal on Criminal Policy and Research, 3(3), 5–26.",
   ceccato2019:"Ceccato, V. (2019). Fieldwork protocol as a safety inventory tool in public places. Criminal Justice Studies, 32(2), 165–188.",
   ceccato2022:"Ceccato, V., Gaudelet, N., & Graf, G. (2022). Crime and safety in transit environments: A systematic review of the English and the French literature, 1970–2020. Public Transport, 14, 105–153. https://doi.org/10.1007/s12469-021-00265-1",
@@ -276,7 +277,8 @@ const REFS = {
   wilson1982:"Wilson, J. Q., & Kelling, G. L. (1982). Broken windows: The police and neighborhood safety. The Atlantic Monthly, 249(3), 29–38."
 };
 const CITE = {
-  brantingham1995:"Brantingham & Brantingham, 1995", ceccato2019:"Ceccato, 2019", ceccato2022:"Ceccato et al., 2022",
+  brantingham1995:"Brantingham & Brantingham, 1995", clarke1999:"Clarke, 1999", crowe2000:"Crowe, 2000, s. 126–127",
+  ekblom2008:"Ekblom, 2008", envkrim:"Environmentální kriminologie, s. 144–145", ceccato2019:"Ceccato, 2019", ceccato2022:"Ceccato et al., 2022",
   ceccatoLS2022:"Ceccato & Loukaitou-Sideris, 2022", ceccato2024:"Ceccato et al., 2024", cozens2015:"Cozens & van der Linde, 2015",
   cozens2023:"Cozens et al., 2023", darmawan2025:"Darmawan et al., 2025", iso2021:"ISO, 2021", jichova2012:"Jíchová & Temelová, 2012",
   kubalova2023:"Kubalová & Loveček, 2023", mihinjac2019:"Mihinjac & Saville, 2019", newman1973:"Newman, 1973",
@@ -314,7 +316,7 @@ const ITEMS = [
  {id:"M6",p:"M",t:"Bez známek nepořádku a incivilit",h:"Lahve, injekční stříkačky, nedopalky mimo vyhrazená místa, stopy po přespávání.",rec:"Cílený úklid, spolupráce se sociálními službami a terénními pracovníky.",refs:["wilson1982","jichova2012"]},
  // --- Teritorialita
  {id:"T1",p:"T",t:"Je zřejmé, kdo prostor spravuje",h:"Označení provozovatele, kontakt pro hlášení závad a incidentů.",rec:"Umístit ceduli se správcem a kontaktem (Správa železnic, obec, dopravce).",refs:["newman1973","darmawan2025"]},
- {id:"T2",p:"T",t:"Zřetelné hranice veřejného, poloveřejného a technického prostoru",h:"Nízké nebo průhledné oplocení místo plných zdí.",rec:"Vymezit prostor průhledným oplocením, povrchem nebo zelení.",refs:["newman1973","kubalova2023"]},
+ {id:"T2",p:"T",t:"Zřetelné hranice veřejného, poloveřejného a technického prostoru",h:"Nízké nebo průhledné oplocení místo plných zdí.",rec:"Vymezit prostor průhledným oplocením, povrchem nebo zelení.",refs:["newman1973","kubalova2023","crowe2000"]},
  {id:"T3",p:"T",t:"Orientační a informační systém",h:"Navigace k nástupištím, mapa okolí, informace o spojích a přestupech.",rec:"Doplnit orientační značení a mapu okolí s vyznačením bezpečných tras.",refs:["iso2021"]},
  {id:"T4",p:"T",t:"Vyhrazené zóny jsou označené",h:"Místo pro čekání, kouření, parkování.",rec:"Označit zóny a umístit je do dohledu kamer a personálu.",refs:["kubalova2023"]},
  {id:"T5",p:"T",t:"Prostor působí jako „opečovávaný“",h:"Výzdoba, květiny, místní identita, péče komunity.",rec:"Zapojit obec, školy či spolky do úprav okolí (výsadba, výtvarné prvky).",refs:["mihinjac2019","darmawan2025"]},
@@ -331,7 +333,16 @@ const ITEMS = [
  {id:"H3",p:"H",t:"Bezpečnost z pohledu žen",h:"Trasa bez míst, kde by se ženy mohly cítit ohroženy (obtěžování, izolace).",rec:"Zapojit ženy do bezpečnostních procházek, upravit nejproblematičtější úseky trasy.",refs:["darmawan2025","ceccatoLS2022"]},
  {id:"H4",p:"H",t:"Informace o bezpečnosti a pomoci",h:"Kontakt na policii / městskou policii, linku pomoci, informace o kamerách.",rec:"Vyvěsit bezpečnostní kontakty na viditelném místě a v jízdních řádech.",refs:["iso2021"]},
  {id:"H5",p:"H",t:"Spolupráce aktérů a zapojení komunity",h:"Obec, Správa železnic, dopravce a policie spolupracují; zjistit rozhovorem.",rec:"Ustavit pracovní skupinu pro bezpečnost stanice v rámci obecní strategie prevence kriminality.",refs:["mihinjac2019","sundling2022"]},
- {id:"H6",p:"H",t:"Bezpečné okolí stanice (do cca 500 m)",h:"Opuštěné areály, riziková místa, místa výskytu problémových skupin.",rec:"Zahrnout okolí stanice do plánu prevence kriminality obce, revitalizovat opuštěné plochy.",refs:["kubalova2023","jichova2012"]}
+ {id:"H6",p:"H",t:"Bezpečné okolí stanice (do cca 500 m)",h:"Opuštěné areály, riziková místa, místa výskytu problémových skupin.",rec:"Zahrnout okolí stanice do plánu prevence kriminality obce, revitalizovat opuštěné plochy.",refs:["kubalova2023","jichova2012"]},
+ // --- Design produktů a mobiliáře (Design Against Crime)
+ {id:"D1",p:"D",t:"Lavičky a sezení",h:"Pevně ukotvené, odolné a snadno čistitelné, v dohledu ostatních. Pohodlné pro cestující. Prvky proti ležení (područky) hodnoťte i z hlediska etiky a sociálních dopadů.",rec:"Nahradit nekotvené a poškozené lavičky odolnými modely, umístit je do sledované části nástupiště. Při volbě prvků proti přespávání zvážit dopady na zranitelné skupiny.",refs:["envkrim","ekblom2008","kubalova2023"]},
+ {id:"D2",p:"D",t:"Ochrana osobních věcí cestujících",h:"Háčky nebo úchyty na tašky u laviček a v čekárně, zavazadlo zůstává na očích majitele (srov. barová židle proti krádežím kabelek).",rec:"Doplnit úchyty na tašky k sezení a do čekárny, upozornit na riziko krádeží.",refs:["envkrim","ekblom2008"]},
+ {id:"D3",p:"D",t:"Stojany na kola",h:"Umožňují zamknout rám i kolo ke stojanu (typ „obrácené U“), případně uzamykatelné boxy. Nevyhovují stojany jen na přední kolo.",rec:"Vyměnit stojany na přední kolo za stojany na rám, doplnit uzamykatelné boxy B+R v dohledu kamer.",refs:["envkrim","ekblom2008"]},
+ {id:"D4",p:"D",t:"Automaty na jízdenky a platební terminály",h:"Odolné proti vloupání, nejlépe bezhotovostní, umístěné v dohledu kamer a personálu. Hotovost je „horký produkt“ (CRAVED).",rec:"Přejít na bezhotovostní platby, automat umístit do sledované zóny a zesílit jeho konstrukci.",refs:["clarke1999","envkrim"]},
+ {id:"D5",p:"D",t:"Odpadkové koše",h:"Pevně ukotvené, nehořlavé, bez možnosti snadno ukrýt předmět (např. průhledné pytle). Stanice je měkký cíl.",rec:"Nahradit koše ukotvenými, nehořlavými typy s průhledným vakem.",refs:["kubalova2023","envkrim"]},
+ {id:"D6",p:"D",t:"Přístřešky, prosklení a povrchy",h:"Bezpečnostní (vrstvené) sklo nebo polykarbonát, antigraffiti povrch, snadná výměna poškozených dílů.",rec:"Při obnově volit bezpečnostní výplně a antigraffiti povrchy, mít náhradní díly pro rychlou opravu.",refs:["ekblom2008","iso2021"]},
+ {id:"D7",p:"D",t:"Ochrana svítidel, kamer a SOS hlásek",h:"Antivandal kryty, umístění mimo snadný dosah, kabely a ovládání skryté.",rec:"Doplnit antivandal kryty a přemístit zařízení mimo dosah z úrovně terénu.",refs:["ekblom2008"]},
+ {id:"D8",p:"D",t:"Vyvážený design vybavení",h:"Zabezpečení nesnižuje použitelnost, vzhled ani přístupnost. Kniha uvádí sedm hledisek: estetika, právní a etické otázky, environmentální udržitelnost, sociální dopady, bezpečí, uživatelská přívětivost, cena.",rec:"Při výběru mobiliáře posoudit všech sedm hledisek, nejen odolnost proti vandalismu.",refs:["envkrim","ekblom2008"]}
 ];
 
 /* ================= STAV ================= */
@@ -398,7 +409,8 @@ function overallIndex(pScores, weightMode){
   let num=0, den=0;
   for(const p of PRINCIPLES){
     const v = pScores[p.k]; if(v===null) continue;
-    const w = weightMode==="equal" ? 1 : p.w;
+    const w = weightMode==="equal" ? 1 : p.w;   // modul D má ve vážení dle Darmawan et al. váhu 0
+    if(!w) continue;
     num += w*v; den += w;
   }
   return den ? num/den : null;
@@ -421,7 +433,7 @@ function fillStationSelects(){
 function renderItems(){
   const html = PRINCIPLES.map(p=>{
     const its = ITEMS.filter(i=>i.p===p.k);
-    return `<div class="principle"><h3><span>${esc(p.name)}</span><span class="badge">${its.length} kritérií · váha ${p.w} %</span></h3>` +
+    return `<div class="principle"><h3><span>${esc(p.name)}</span><span class="badge">${its.length} kritérií · ${p.extra?"doplňkový modul":"váha "+p.w+" %"}</span></h3>` +
     its.map(it=>{
       const v = current.scores[it.id];
       const off = it.night && current.daynight!=="noc";
@@ -581,11 +593,11 @@ function renderResults(){
   }
   const R = Object.fromEntries(stations.map(s=>[s, stationResult(s,filter,agg,w)]));
   // souhrn
-  $("r-summary").innerHTML = `<table><thead><tr><th>Stanice</th><th class="num">Počet auditů</th><th class="num">CPTED index</th><th style="width:45%"></th></tr></thead><tbody>` +
-    stations.map(s=>{ const r=R[s]; return `<tr><td><b>${esc(s)}</b></td><td class="num">${r.n}</td><td class="num"><b>${fmt(r.index)} %</b></td>
+  $("r-summary").innerHTML = `<table><thead><tr><th>Stanice</th><th class="num">Počet auditů</th><th class="num">CPTED index</th><th class="num">Design produktů</th><th style="width:40%"></th></tr></thead><tbody>` +
+    stations.map(s=>{ const r=R[s]; return `<tr><td><b>${esc(s)}</b></td><td class="num">${r.n}</td><td class="num"><b>${fmt(r.index)} %</b></td><td class="num">${fmt(r.pr.D)}${r.pr.D===null?"":" %"}</td>
     <td><svg width="100%" height="14" viewBox="0 0 100 14" preserveAspectRatio="none"><rect x="0" y="3" width="100" height="8" rx="4" fill="var(--grid)"/>
     ${r.index!==null?`<rect x="0" y="3" width="${r.index}" height="8" rx="4" fill="${stationColor(s)}"/>`:""}</svg></td></tr>`; }).join("") + `</tbody></table>
-    <p class="muted">Index = vážený průměr procentního skóre šesti principů. Vyšší hodnota znamená prostředí příznivější z hlediska prevence kriminality.</p>`;
+    <p class="muted">Index = vážený průměr procentního skóre šesti principů. Design produktů a mobiliáře se při vážení dle Darmawan et al. (2025) vykazuje samostatně, při rovnoměrných vahách je součástí indexu. Vyšší hodnota znamená prostředí příznivější z hlediska prevence kriminality.</p>`;
   // legenda + radar
   $("r-legend").innerHTML = stations.map(s=>`<span><i style="background:${stationColor(s)}"></i>${esc(s)}</span>`).join("");
   $("r-radar").innerHTML = radarSVG(stations, R);
@@ -593,7 +605,7 @@ function renderResults(){
   $("r-daynight").innerHTML = dayNightSVG(stations, agg, w);
   // tabulka principů
   $("r-table").innerHTML = `<table><thead><tr><th>Princip</th><th class="num">Váha</th>${stations.map(s=>`<th class="num">${esc(s)}</th>`).join("")}</tr></thead><tbody>` +
-    PRINCIPLES.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${w==="equal"?"1/6":p.w+" %"}</td>${stations.map(s=>`<td class="num">${fmt(R[s].pr[p.k])}</td>`).join("")}</tr>`).join("") +
+    PRINCIPLES.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${w==="equal"?"1/7":(p.extra?"mimo index":p.w+" %")}</td>${stations.map(s=>`<td class="num">${fmt(R[s].pr[p.k])}</td>`).join("")}</tr>`).join("") +
     `<tr><th>Celkový index</th><th></th>${stations.map(s=>`<th class="num">${fmt(R[s].index)}</th>`).join("")}</tr></tbody></table>`;
   // slabá místa
   $("r-weak").innerHTML = stations.map(s=>{
@@ -617,7 +629,7 @@ function radarSVG(stations, R){
   PRINCIPLES.forEach((p,i)=>{
     const [x,y] = pt(i,100); g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--grid)"/>`;
     const [lx,ly] = pt(i,118); const anchor = Math.abs(lx-cx)<5 ? "middle" : (lx>cx?"start":"end");
-    const short = {S:"Dohled",A:"Přístup",M:"Údržba",T:"Teritorialita",P:"Aktivity",H:"Holistické"}[p.k];
+    const short = {S:"Dohled",A:"Přístup",M:"Údržba",T:"Teritorialita",P:"Aktivity",H:"Holistické",D:"Design"}[p.k];
     g += `<text x="${lx}" y="${ly+4}" text-anchor="${anchor}">${short}</text>`;
   });
   for(const s of stations){
@@ -678,7 +690,7 @@ function renderCrimeSummary(){
 
 /* ================= METODIKA ================= */
 function renderMethod(){
-  $("m-weights").innerHTML = `<table><tbody>${PRINCIPLES.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${p.w} %</td><td class="num muted">${ITEMS.filter(i=>i.p===p.k).length} kritérií</td></tr>`).join("")}</tbody></table>`;
+  $("m-weights").innerHTML = `<table><tbody>${PRINCIPLES.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${p.extra?"samostatně":p.w+" %"}</td><td class="num muted">${ITEMS.filter(i=>i.p===p.k).length} kritérií</td></tr>`).join("")}</tbody></table>`;
   const all = {...REFS, andresen2010:"Andresen, M. A., & Jenion, G. W. (2010). Ambient populations and the calculation of crime rates and risk. Security Journal, 23(2), 114–133."};
   $("m-refs").innerHTML = Object.values(all).sort((a,b)=>a.localeCompare(b,"cs")).map(r=>`<li>${esc(r).replace(/(https:\/\/doi\.org\/\S+)/,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</li>`).join("");
 }
