@@ -686,7 +686,7 @@ function renderCrime(){
     rows += CRIME_CATS.filter(c=>c.g===grp.g).map(c=>`<tr><td>${c.l}</td>${YEARS.map(y=>`<td class="num">${inp(y,c.k)}</td>`).join("")}</tr>`).join("");
     rows += `<tr><td><b>${grp.l} celkem</b></td>${YEARS.map(y=>`<td class="num"><b>${groupSum(y,grp.g)}</b></td>`).join("")}</tr>`;
   }
-  rows += `<tr><td><b>Počet deliktů v oblasti</b><br><span class="muted">údaj z bubliny na mapě</span></td>${YEARS.map(y=>`<td class="num">${inp(y,"delikty")}</td>`).join("")}</tr>`;
+  rows += `<tr><td><b>Počet deliktů v oblasti</b></td>${YEARS.map(y=>`<td class="num">${inp(y,"delikty")}</td>`).join("")}</tr>`;
   $("c-table").innerHTML = `<div class="scroll"><table><thead><tr><th>Kategorie</th>${YEARS.map(y=>`<th class="num">${y}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
   renderCrimeSummary();
 }
