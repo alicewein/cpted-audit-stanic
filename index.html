@@ -80,6 +80,7 @@ svg text{fill:var(--text-secondary);font-size:12px}
 #tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;z-index:20}
 .progress{height:6px;background:var(--grid);border-radius:3px;overflow:hidden;margin-top:6px}
 .progress>div{height:100%;background:var(--accent)}
+.scroll{overflow-x:auto}
 .refs-list li{margin-bottom:6px}
 .weak li{margin-bottom:8px}
 @media print{
@@ -231,11 +232,23 @@ svg text{fill:var(--text-secondary);font-size:12px}
 /* ================= DATA: principy, kritéria, zdroje ================= */
 const STATIONS_DEFAULT = ["Beroun", "Hořovice", "Zdice"];
 const YEARS = [2018,2019,2020,2021,2022,2023,2024,2025];
+// kategorie podle statistických tříd mapy kriminality Policie ČR
 const CRIME_CATS = [
-  {k:"prestupky", l:"Přestupky"},
-  {k:"vytrznictvi", l:"Výtržnictví (§ 358 TZ)"},
-  {k:"tc", l:"Ostatní trestné činy"}
+  {k:"tc_nasilna", l:"Násilná", g:"tc"},
+  {k:"tc_vloupani", l:"Krádeže vloupáním", g:"tc"},
+  {k:"tc_kradeze", l:"Krádeže", g:"tc"},
+  {k:"tc_jina_maj", l:"Jiná majetková", g:"tc"},
+  {k:"tc_extremismus", l:"Extremismus", g:"tc"},
+  {k:"tc_ostatni", l:"Ostatní trestné činy", g:"tc"},
+  {k:"pr_besip", l:"PŘ – BESIP", g:"pr"},
+  {k:"pr_majetek", l:"PŘ – majetek", g:"pr"},
+  {k:"pr_ostatni", l:"PŘ – ostatní", g:"pr"}
 ];
+const CRIME_GROUPS = [{g:"tc", l:"Trestné činy"}, {g:"pr", l:"Přestupky"}];
+// data zapsaná z mapy kriminality (lze přepsat v tabulce)
+const CRIME_SEED = {
+  "Beroun": {2018:{tc_nasilna:3, tc_vloupani:2, tc_kradeze:16, tc_jina_maj:19, tc_extremismus:4, pr_besip:24, pr_majetek:6, delikty:32}}
+};
 
 const PRINCIPLES = [
   {k:"S", name:"Přirozený dohled", w:20},
@@ -341,6 +354,10 @@ const ITEMS = [
 /* ================= STAV ================= */
 const LS = "cpted-audit-stanic-v1";
 let store = load();
+for(const [st,years] of Object.entries(CRIME_SEED)) for(const [y,vals] of Object.entries(years)) for(const [k,v] of Object.entries(vals)){
+  store.crime[st] = store.crime[st]||{}; store.crime[st][y] = store.crime[st][y]||{};
+  if(store.crime[st][y][k]===undefined) store.crime[st][y][k] = v;
+}
 let current = blankAudit();
 
 function load(){
@@ -661,10 +678,17 @@ function dayNightSVG(stations, agg, w){
 function renderCrime(){
   const st = $("c-station").value || store.stations[0];
   const d = store.crime[st] || {};
-  $("c-table").innerHTML = `<table><thead><tr><th>Rok</th>${CRIME_CATS.map(c=>`<th class="num">${c.l}</th>`).join("")}<th class="num">Celkem</th></tr></thead><tbody>` +
-    YEARS.map(y=>{ const r = d[y]||{}; const tot = CRIME_CATS.reduce((a,c)=>a+(Number(r[c.k])||0),0);
-      return `<tr><td>${y}</td>${CRIME_CATS.map(c=>`<td class="num"><input type="number" min="0" style="width:90px;text-align:right" data-y="${y}" data-k="${c.k}" value="${r[c.k]??""}"></td>`).join("")}<td class="num">${tot||"–"}</td></tr>`; }).join("") +
-    `</tbody></table>`;
+  const val = (y,k)=>d[y]?.[k];
+  const inp = (y,k)=>`<input type="number" min="0" style="width:64px;text-align:right" data-y="${y}" data-k="${k}" value="${val(y,k)??""}">`;
+  const groupSum = (y,g)=>{ const vs = CRIME_CATS.filter(c=>c.g===g).map(c=>val(y,c.k)).filter(v=>v!==undefined&&v!==""); return vs.length? vs.reduce((a,b)=>a+Number(b),0) : "–"; };
+  let rows = "";
+  for(const grp of CRIME_GROUPS){
+    rows += `<tr><th colspan="${YEARS.length+1}">${grp.l}</th></tr>`;
+    rows += CRIME_CATS.filter(c=>c.g===grp.g).map(c=>`<tr><td>${c.l}</td>${YEARS.map(y=>`<td class="num">${inp(y,c.k)}</td>`).join("")}</tr>`).join("");
+    rows += `<tr><td><b>${grp.l} celkem</b></td>${YEARS.map(y=>`<td class="num"><b>${groupSum(y,grp.g)}</b></td>`).join("")}</tr>`;
+  }
+  rows += `<tr><td><b>Počet deliktů v oblasti</b><br><span class="muted">údaj z bubliny na mapě</span></td>${YEARS.map(y=>`<td class="num">${inp(y,"delikty")}</td>`).join("")}</tr>`;
+  $("c-table").innerHTML = `<div class="scroll"><table><thead><tr><th>Kategorie</th>${YEARS.map(y=>`<th class="num">${y}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
   renderCrimeSummary();
 }
 $("c-station").addEventListener("change", renderCrime);
@@ -674,11 +698,12 @@ $("c-table").addEventListener("change", e=>{
   store.crime[st][y][k] = e.target.value===""? "" : Number(e.target.value); persist(); renderCrime();
 });
 function renderCrimeSummary(){
-  const sum = (st,k)=>YEARS.reduce((a,y)=>a+(Number(store.crime[st]?.[y]?.[k])||0),0);
-  $("c-summary").innerHTML = `<table><thead><tr><th>Stanice</th>${CRIME_CATS.map(c=>`<th class="num">${c.l}</th>`).join("")}<th class="num">Celkem</th><th class="num">CPTED index</th></tr></thead><tbody>` +
-    store.stations.map(s=>{ const tot = CRIME_CATS.reduce((a,c)=>a+sum(s,c.k),0); const idx = stationResult(s,"all","median","darmawan").index;
-      return `<tr><td>${esc(s)}</td>${CRIME_CATS.map(c=>`<td class="num">${sum(s,c.k)||"–"}</td>`).join("")}<td class="num"><b>${tot||"–"}</b></td><td class="num">${fmt(idx)}${idx===null?"":" %"}</td></tr>`; }).join("") +
-    `</tbody></table><p class="muted">Míra kriminality se přepočítá na 10 000 obyvatel obce a na 100 000 cestujících za rok (Andresen &amp; Jenion, 2010).</p>`;
+  const sumK = (st,k)=>YEARS.reduce((a,y)=>a+(Number(store.crime[st]?.[y]?.[k])||0),0);
+  const sumG = (st,g)=>CRIME_CATS.filter(c=>c.g===g).reduce((a,c)=>a+sumK(st,c.k),0);
+  $("c-summary").innerHTML = `<div class="scroll"><table><thead><tr><th>Stanice</th><th class="num">Trestné činy</th><th class="num">Přestupky</th><th class="num">Počet deliktů</th><th class="num">CPTED index</th></tr></thead><tbody>` +
+    store.stations.map(s=>{ const idx = stationResult(s,"all","median","darmawan").index;
+      return `<tr><td>${esc(s)}</td><td class="num">${sumG(s,"tc")||"–"}</td><td class="num">${sumG(s,"pr")||"–"}</td><td class="num"><b>${sumK(s,"delikty")||"–"}</b></td><td class="num">${fmt(idx)}${idx===null?"":" %"}</td></tr>`; }).join("") +
+    `</tbody></table></div><p class="muted">Míra kriminality se přepočítá na 10 000 obyvatel obce a na 100 000 cestujících za rok (Andresen &amp; Jenion, 2010).</p>`;
 }
 
 /* ================= METODIKA ================= */
