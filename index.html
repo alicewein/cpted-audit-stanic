@@ -71,6 +71,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
 svg text{fill:var(--text-secondary);font-size:12px}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface-1);border-radius:12px;padding:18px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.modal p{margin:0 0 12px}
+.modal input{width:100%;margin-bottom:12px}
+#export-out{width:100%;min-height:160px;font:12px/1.4 ui-monospace,Menlo,monospace}
 #tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;z-index:20}
 .progress{height:6px;background:var(--grid);border-radius:3px;overflow:hidden;margin-top:6px}
 .progress>div{height:100%;background:var(--accent)}
@@ -151,6 +157,11 @@ svg text{fill:var(--text-secondary);font-size:12px}
       <button class="btn" id="btn-demo">Vložit ukázková data</button>
       <button class="btn danger" id="btn-clear">Smazat vše</button>
     </div>
+    <div id="export-panel" style="display:none;margin-top:12px">
+      <p class="muted" id="export-info"></p>
+      <textarea id="export-out" readonly></textarea>
+      <div class="row" style="margin-top:6px"><button class="btn" id="btn-copy">Kopírovat do schránky</button><span class="muted" id="copy-msg"></span></div>
+    </div>
   </div>
 </section>
 
@@ -161,7 +172,7 @@ svg text{fill:var(--text-secondary);font-size:12px}
       <label class="f">Zahrnout audity<select id="r-filter"><option value="all">den i noc</option><option value="den">jen den</option><option value="noc">jen noc</option></select></label>
       <label class="f">Agregace více auditů<select id="r-agg"><option value="median">medián (doporučeno)</option><option value="mean">průměr</option></select></label>
       <label class="f">Váhy principů<select id="r-weights"><option value="darmawan">dle Darmawan et al. (2025)</option><option value="equal">rovnoměrné</option></select></label>
-      <button class="btn" onclick="window.print()" style="align-self:flex-end">Tisk / PDF</button>
+      <button class="btn" onclick="try{window.print()}catch(e){}" style="align-self:flex-end">Tisk / PDF</button>
     </div>
   </div>
   <div class="card">
@@ -224,6 +235,7 @@ svg text{fill:var(--text-secondary);font-size:12px}
 </section>
 </main>
 <div id="tip"></div>
+<div class="modal-bg" id="modal"><div class="modal" role="dialog" aria-modal="true"><p id="modal-msg"></p><input id="modal-input" style="display:none"><div class="row" id="modal-btns"></div></div></div>
 
 <script>
 "use strict";
@@ -340,6 +352,20 @@ function blankAudit(){
 }
 const esc = s => String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = id => document.getElementById(id);
+// Dialog v rámci stránky (náhrada alert/confirm/prompt, které některá prostředí blokují)
+function dialog(msg, buttons=[{l:"OK",v:true,primary:true}], input=false){
+  return new Promise(res=>{
+    $("modal-msg").textContent = msg;
+    const inp = $("modal-input"); inp.style.display = input ? "block" : "none"; inp.value = "";
+    $("modal-btns").innerHTML = buttons.map((b,i)=>`<button class="btn ${b.primary?"primary":""}" data-i="${i}">${esc(b.l)}</button>`).join("");
+    $("modal").classList.add("open"); (input ? inp : $("modal-btns").querySelector(".primary")||$("modal-btns").firstChild).focus();
+    const done = v => { $("modal").classList.remove("open"); $("modal-btns").onclick = null; inp.onkeydown = null; res(v); };
+    $("modal-btns").onclick = e => { const i = e.target.dataset.i; if(i===undefined) return; const b = buttons[i]; done(input && b.v ? inp.value : b.v); };
+    inp.onkeydown = e => { if(e.key==="Enter") done(inp.value); if(e.key==="Escape") done(null); };
+  });
+}
+const confirmD = (msg, ok="Ano", cancel="Zrušit") => dialog(msg, [{l:cancel,v:false},{l:ok,v:true,primary:true}]);
+const alertD = msg => dialog(msg);
 
 /* ================= VÝPOČTY ================= */
 // skóre kritéria v jednom auditu: 0–3, nebo null (N/A, nevyplněno, noční kritérium ve dne)
@@ -438,16 +464,16 @@ $("items").addEventListener("input", e=>{
   const id = e.target.dataset.note; if(id) current.itemNotes[id] = e.target.value;
 });
 $("f-daynight").addEventListener("change", ()=>{ formToCurrent(); renderItems(); });
-$("f-station").addEventListener("change", e=>{
+$("f-station").addEventListener("change", async e=>{
   if(e.target.value==="__new"){
-    const n = (prompt("Název nové stanice:")||"").trim();
+    const n = ((await dialog("Název nové stanice:", [{l:"Zrušit",v:null},{l:"Přidat",v:true,primary:true}], true))||"").trim();
     if(n && !store.stations.includes(n)){ store.stations.push(n); persist(); }
     fillStationSelects(); e.target.value = n && store.stations.includes(n) ? n : current.station;
   }
 });
-$("btn-save").addEventListener("click", ()=>{
+$("btn-save").addEventListener("click", async ()=>{
   formToCurrent();
-  if(!current.auditor){ if(!confirm("Není vyplněn auditor. Přesto uložit?")) return; }
+  if(!current.auditor && !(await confirmD("Není vyplněn auditor. Přesto uložit?","Uložit"))) return;
   if(!current.id){ current.id = uid(); store.audits.push(JSON.parse(JSON.stringify(current))); }
   else { const i = store.audits.findIndex(a=>a.id===current.id); store.audits[i] = JSON.parse(JSON.stringify(current)); }
   const ok = persist();
@@ -455,8 +481,8 @@ $("btn-save").addEventListener("click", ()=>{
   $("audit-title").textContent = "Úprava auditu";
   renderList();
 });
-$("btn-new").addEventListener("click", ()=>{
-  if(Object.keys(current.scores).length && !current.id && !confirm("Neuložené hodnocení se ztratí. Pokračovat?")) return;
+$("btn-new").addEventListener("click", async ()=>{
+  if(Object.keys(current.scores).length && !current.id && !(await confirmD("Neuložené hodnocení se ztratí. Pokračovat?","Pokračovat"))) return;
   current = blankAudit(); currentToForm(); $("save-msg").textContent="";
 });
 
@@ -472,18 +498,25 @@ function renderList(){
   }).join("");
   $("audit-list").innerHTML = `<table><thead><tr><th>Stanice</th><th>Datum</th><th>Doba</th><th>Auditor/ka</th><th class="num">Hodnoceno</th><th class="num">Index</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
-$("audit-list").addEventListener("click", e=>{
+$("audit-list").addEventListener("click", async e=>{
   const ed = e.target.dataset.edit, del = e.target.dataset.del;
   if(ed){ current = JSON.parse(JSON.stringify(store.audits.find(a=>a.id===ed))); currentToForm(); switchTab("audit"); }
-  if(del && confirm("Opravdu smazat tento audit?")){ store.audits = store.audits.filter(a=>a.id!==del); persist(); renderList(); }
+  if(del && await confirmD("Opravdu smazat tento audit?","Smazat")){ store.audits = store.audits.filter(a=>a.id!==del); persist(); renderList(); }
 });
 
 /* ================= EXPORT / IMPORT ================= */
 function download(name, text, type){
-  const blob = new Blob([text], {type}); const a = document.createElement("a");
+  $("export-panel").style.display = "block";
+  $("export-info").textContent = `Soubor ${name} se stahuje. Pokud stažení nefunguje, zkopírujte obsah níže a uložte jej do souboru ${name}.`;
+  $("export-out").value = text; $("copy-msg").textContent = "";
+  try{ const blob = new Blob([text], {type}); const a = document.createElement("a");
   a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000); }catch(e){}
 }
+$("btn-copy").addEventListener("click", async ()=>{
+  try{ await navigator.clipboard.writeText($("export-out").value); $("copy-msg").textContent = "Zkopírováno."; }
+  catch(e){ $("export-out").select(); $("copy-msg").textContent = "Označeno – zkopírujte Ctrl+C / Cmd+C."; }
+});
 $("btn-export-json").addEventListener("click", ()=> download(`cpted-audit-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(store,null,2), "application/json"));
 $("btn-export-csv").addEventListener("click", ()=>{
   const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
@@ -497,27 +530,27 @@ $("btn-export-csv").addEventListener("click", ()=>{
 });
 $("file-import").addEventListener("change", e=>{
   const f = e.target.files[0]; if(!f) return;
-  f.text().then(t=>{
+  f.text().then(async t=>{
     const d = JSON.parse(t);
     if(!d.audits) throw new Error("Soubor neobsahuje audity.");
-    const mode = store.audits.length ? confirm("OK = přidat k existujícím auditům, Zrušit = nahradit všechna data") : true;
+    const mode = store.audits.length ? await dialog("Jak naložit s načtenými daty?", [{l:"Nahradit vše",v:false},{l:"Přidat k existujícím",v:true,primary:true}]) : true;
     if(mode){
       const ids = new Set(store.audits.map(a=>a.id));
       d.audits.forEach(a=>{ if(!ids.has(a.id)) store.audits.push(a); });
       (d.stations||[]).forEach(s=>{ if(!store.stations.includes(s)) store.stations.push(s); });
       store.crime = Object.assign({}, d.crime||{}, store.crime);
     } else store = d;
-    persist(); refreshAll(); alert("Data načtena.");
-  }).catch(err=>alert("Import selhal: "+err.message));
+    persist(); refreshAll(); alertD("Data načtena.");
+  }).catch(err=>alertD("Import selhal: "+err.message));
   e.target.value="";
 });
-$("btn-clear").addEventListener("click", ()=>{
-  if(confirm("Smazat všechny audity i data o kriminalitě? Nejprve si udělejte zálohu.")){
+$("btn-clear").addEventListener("click", async ()=>{
+  if(await confirmD("Smazat všechny audity i data o kriminalitě? Nejprve si udělejte zálohu.","Smazat vše")){
     store = {stations:[...STATIONS_DEFAULT], audits:[], crime:{}}; persist(); current = blankAudit(); refreshAll();
   }
 });
-$("btn-demo").addEventListener("click", ()=>{
-  if(!confirm("Vložit smyšlená ukázková data pro vyzkoušení? (Lze je pak smazat.)")) return;
+$("btn-demo").addEventListener("click", async ()=>{
+  if(!(await confirmD("Vložit smyšlená ukázková data pro vyzkoušení? Auditor je označen „UKÁZKA“, audity lze pak smazat.","Vložit"))) return;
   const base = {Beroun:1.6, "Hořovice":2.0, Zdice:2.3};
   let seed = 7; const rnd = ()=>{ seed=(seed*9301+49297)%233280; return seed/233280; };
   for(const st of STATIONS_DEFAULT) for(const dn of ["den","noc"]) for(const au of ["A","B"]){
@@ -527,7 +560,7 @@ $("btn-demo").addEventListener("click", ()=>{
       let v = Math.round(base[st] + (dn==="noc"?-0.5:0) + (rnd()-0.5)*1.6); a.scores[it.id]=String(Math.max(0,Math.min(3,v))); }
     store.audits.push(a);
   }
-  persist(); refreshAll(); alert("Ukázková data vložena (auditor „UKÁZKA“).");
+  persist(); refreshAll(); alertD("Ukázková data vložena (auditor „UKÁZKA“).");
 });
 
 /* ================= UI: VÝSLEDKY ================= */
