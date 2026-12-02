@@ -221,10 +221,6 @@ svg text{fill:var(--text-secondary);font-size:12px}
     <h3>Váhy principů</h3>
     <div id="m-weights"></div>
   </div>
-  <div class="card">
-    <h2>Zdroje (APA 7)</h2>
-    <ul class="refs-list" id="m-refs"></ul>
-  </div>
 </section>
 </main>
 <div id="tip"></div>
@@ -688,8 +684,6 @@ function renderCrimeSummary(){
 /* ================= METODIKA ================= */
 function renderMethod(){
   $("m-weights").innerHTML = `<table><tbody>${PRINCIPLES.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${p.extra?"samostatně":p.w+" %"}</td><td class="num muted">${ITEMS.filter(i=>i.p===p.k).length} kritérií</td></tr>`).join("")}</tbody></table>`;
-  const all = {...REFS, andresen2010:"Andresen, M. A., & Jenion, G. W. (2010). Ambient populations and the calculation of crime rates and risk. Security Journal, 23(2), 114–133."};
-  $("m-refs").innerHTML = Object.values(all).sort((a,b)=>a.localeCompare(b,"cs")).map(r=>`<li>${esc(r).replace(/(https:\/\/doi\.org\/\S+)/,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</li>`).join("");
 }
 
 /* ================= NAVIGACE ================= */
