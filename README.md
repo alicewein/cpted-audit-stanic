@@ -27,7 +27,7 @@ Data se ukládají jen v prohlížeči (localStorage), nikam se neodesílají. P
 | Design produktů a mobiliáře (DAC) | samostatně | D1–D8 |
 
 - Struktura principů, váhy, škála 0–3, obchůzka zhruba 20 minut a audit ve dne i v noci vycházejí z Darmawan et al. (2025), kteří navazují na Cozens et al. (2023).
-- Slučování více auditorů mediánem, nácvik na Google Street View a ověření výsledků daty o kriminalitě a průzkumem vnímání vychází z Cozens et al. (2023).
+- Slučování více auditorů mediánem a ověření výsledků daty o kriminalitě a průzkumem vnímání vychází z Cozens et al. (2023).
 - Kritéria na úrovni stanice (personál, údržba, osvětlení, bezbariérovost) vycházejí z Ceccato et al. (2024) a ze systematického přehledu Sundling a Ceccato (2022). Kritéria pro stanice jako měkké cíle vycházejí z Kubalová a Loveček (2023).
 - Modul designu produktů vychází z přístupu Design Against Crime (Ekblom, 2008), z konceptu horkých produktů CRAVED (Clarke, 1999) a z podkapitoly 7.4 monografie *Environmentální kriminologie* (s. 144–145).
 - Prvky 2. a 3. generace CPTED (komunita, spolupráce aktérů, inkluzivita) vycházejí z Mihinjac a Saville (2019).
