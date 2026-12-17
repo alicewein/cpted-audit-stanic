@@ -678,7 +678,7 @@ function renderCrime(){
   const st = $("c-station").value || store.stations[0];
   const d = store.crime[st] || {};
   const val = (y,k)=>d[y]?.[k];
-  const inp = (y,k)=>`<input type="number" min="0" style="width:64px;text-align:right" data-y="${y}" data-k="${k}" value="${val(y,k)??""}">`;
+  const inp = (y,k)=>`<input type="number" min="0" style="width:${["cestujici","obyvatele","mesto_delikty"].includes(k)?"88":"64"}px;text-align:right" data-y="${y}" data-k="${k}" value="${val(y,k)??""}">`;
   const groupSum = (y,g)=>{ const vs = CRIME_CATS.filter(c=>c.g===g).map(c=>val(y,c.k)).filter(v=>v!==undefined&&v!==""); return vs.length? vs.reduce((a,b)=>a+Number(b),0) : "–"; };
   let rows = "";
   for(const grp of CRIME_GROUPS){
@@ -687,7 +687,15 @@ function renderCrime(){
     rows += `<tr><td><b>${grp.l} celkem</b></td>${YEARS.map(y=>`<td class="num"><b>${groupSum(y,grp.g)}</b></td>`).join("")}</tr>`;
   }
   rows += `<tr><td><b>Počet deliktů v oblasti</b></td>${YEARS.map(y=>`<td class="num">${inp(y,"delikty")}</td>`).join("")}</tr>`;
-  $("c-table").innerHTML = `<div class="scroll"><table><thead><tr><th>Kategorie</th>${YEARS.map(y=>`<th class="num">${y}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  rows += `<tr><th colspan="${YEARS.length+1}">Přepočet na cestující</th></tr>`;
+  rows += `<tr><td>Cestující za průměrný pracovní den (nástupy a výstupy)</td>${YEARS.map(y=>`<td class="num">${inp(y,"cestujici")}</td>`).join("")}</tr>`;
+  rows += `<tr><td><b>Delikty za rok na 1 000 cestujících</b></td>${YEARS.map(y=>{ const r=paxRate(st,y); return `<td class="num"><b>${r? fmt(r.rate)+(r.borrowed?"*":"") : "–"}</b></td>`; }).join("")}</tr>`;
+  rows += `<tr><th colspan="${YEARS.length+1}">Celé město (pro srovnání)</th></tr>`;
+  rows += `<tr><td>Počet deliktů v celém městě</td>${YEARS.map(y=>`<td class="num">${inp(y,"mesto_delikty")}</td>`).join("")}</tr>`;
+  rows += `<tr><td>Počet obyvatel města</td>${YEARS.map(y=>`<td class="num">${inp(y,"obyvatele")}</td>`).join("")}</tr>`;
+  rows += `<tr><td><b>Index kriminality města na 10 000 obyvatel</b></td>${YEARS.map(y=>{ const r=cityRate(st,y); return `<td class="num"><b>${r===null?"–":fmt(r)}</b></td>`; }).join("")}</tr>`;
+  $("c-table").innerHTML = `<div class="scroll"><table><thead><tr><th>Kategorie</th>${YEARS.map(y=>`<th class="num">${y}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="muted">* Počet cestujících za tento rok chybí, použil se nejbližší dostupný rok.</p>`;
   renderCrimeSummary();
 }
 $("c-station").addEventListener("change", renderCrime);
@@ -696,13 +704,33 @@ $("c-table").addEventListener("change", e=>{
   const st=$("c-station").value; store.crime[st] = store.crime[st]||{}; store.crime[st][y] = store.crime[st][y]||{};
   store.crime[st][y][k] = e.target.value===""? "" : Number(e.target.value); persist(); renderCrime();
 });
+/* Přepočet podle metodiky: delikty v okolí stanice za rok na 1 000 cestujících za průměrný pracovní den.
+   Chybí-li počet cestujících za daný rok, použije se nejbližší dostupný rok (Andresen & Jenion, 2010, s. 125–126). */
+const num = v => v===undefined||v===null||v==="" ? null : Number(v);
+function paxRate(st,y){
+  const d = num(store.crime[st]?.[y]?.delikty); if(d===null) return null;
+  let pax = num(store.crime[st]?.[y]?.cestujici), borrowed = false;
+  if(!pax){
+    const near = YEARS.filter(z=>num(store.crime[st]?.[z]?.cestujici)>0).sort((a,b)=>Math.abs(a-y)-Math.abs(b-y)||a-b)[0];
+    if(near===undefined) return null;
+    pax = num(store.crime[st][near].cestujici); borrowed = true;
+  }
+  return {rate: d/(pax/1000), borrowed};
+}
+function cityRate(st,y){
+  const d = num(store.crime[st]?.[y]?.mesto_delikty), o = num(store.crime[st]?.[y]?.obyvatele);
+  return d===null||!o ? null : d/o*10000;
+}
+const meanOrNull = a => a.length ? mean(a) : null;
 function renderCrimeSummary(){
   const sumK = (st,k)=>YEARS.reduce((a,y)=>a+(Number(store.crime[st]?.[y]?.[k])||0),0);
   const sumG = (st,g)=>CRIME_CATS.filter(c=>c.g===g).reduce((a,c)=>a+sumK(st,c.k),0);
-  $("c-summary").innerHTML = `<div class="scroll"><table><thead><tr><th>Stanice</th><th class="num">Trestné činy</th><th class="num">Přestupky</th><th class="num">Počet deliktů</th><th class="num">CPTED index</th></tr></thead><tbody>` +
+  $("c-summary").innerHTML = `<div class="scroll"><table><thead><tr><th>Stanice</th><th class="num">Trestné činy</th><th class="num">Přestupky</th><th class="num">Počet deliktů</th><th class="num">Delikty za rok na 1 000 cestujících (průměr)</th><th class="num">Město na 10 000 obyvatel (průměr)</th><th class="num">CPTED index</th></tr></thead><tbody>` +
     store.stations.map(s=>{ const idx = stationResult(s,"all","median","darmawan").index;
-      return `<tr><td>${esc(s)}</td><td class="num">${sumG(s,"tc")||"–"}</td><td class="num">${sumG(s,"pr")||"–"}</td><td class="num"><b>${sumK(s,"delikty")||"–"}</b></td><td class="num">${fmt(idx)}${idx===null?"":" %"}</td></tr>`; }).join("") +
-    `</tbody></table></div><p class="muted">Míra kriminality se přepočítá na 10 000 obyvatel obce a na 100 000 cestujících za rok (Andresen &amp; Jenion, 2010).</p>`;
+      const pr = meanOrNull(YEARS.map(y=>paxRate(s,y)).filter(Boolean).map(r=>r.rate));
+      const cr = meanOrNull(YEARS.map(y=>cityRate(s,y)).filter(v=>v!==null));
+      return `<tr><td>${esc(s)}</td><td class="num">${sumG(s,"tc")||"–"}</td><td class="num">${sumG(s,"pr")||"–"}</td><td class="num"><b>${sumK(s,"delikty")||"–"}</b></td><td class="num"><b>${fmt(pr)}</b></td><td class="num">${fmt(cr)}</td><td class="num">${fmt(idx)}${idx===null?"":" %"}</td></tr>`; }).join("") +
+    `</tbody></table></div><p class="muted">V okolí stanic bydlí jen málo lidí, proto je počet obyvatel zavádějícím jmenovatelem a ohroženou populaci tvoří lidé v místě přítomní (Andresen &amp; Jenion, 2010, s. 125–126). Kriminalita v okolí stanice se proto přepočítává na počet cestujících: počet deliktů za rok na 1 000 cestujících za průměrný pracovní den. Index na 10 000 obyvatel slouží jen pro srovnání s celým městem. Pořadí stanic podle přepočtené kriminality se porovná s CPTED indexem.</p>`;
 }
 
 /* ================= METODIKA ================= */
