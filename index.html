@@ -724,7 +724,7 @@ function renderCrimeSummary(){
       const pr = meanOrNull(YEARS.map(y=>paxRate(s,y)).filter(Boolean).map(r=>r.rate));
       const cr = meanOrNull(YEARS.map(y=>cityRate(s,y)).filter(v=>v!==null));
       return `<tr><td>${esc(s)}</td><td class="num">${sumG(s,"tc")||"–"}</td><td class="num">${sumG(s,"pr")||"–"}</td><td class="num"><b>${sumK(s,"delikty")||"–"}</b></td><td class="num"><b>${fmt(pr)}</b></td><td class="num">${fmt(cr)}</td><td class="num">${fmt(idx)}${idx===null?"":" %"}</td></tr>`; }).join("") +
-    `</tbody></table></div><p class="muted">V okolí stanic bydlí jen málo lidí, proto je počet obyvatel zavádějícím jmenovatelem a ohroženou populaci tvoří lidé v místě přítomní (Andresen &amp; Jenion, 2010, s. 125–126). Kriminalita v okolí stanice se proto přepočítává na počet cestujících: počet deliktů za rok na 1 000 cestujících za průměrný pracovní den. Index na 10 000 obyvatel slouží jen pro srovnání s celým městem. Pořadí stanic podle přepočtené kriminality se porovná s CPTED indexem.</p>`;
+    `</tbody></table></div><p class="muted">V okolí stanic bydlí jen málo lidí, proto je počet obyvatel zavádějícím jmenovatelem a ohroženou populaci tvoří lidé v místě přítomní (Andresen &amp; Jenion, 2010, s. 125–126). Kriminalita v okolí stanice se proto přepočítává na počet cestujících: počet deliktů za rok na 1 000 cestujících za průměrný pracovní den. Index na 10 000 obyvatel slouží jen pro srovnání s celým městem. Pořadí stanic podle přepočtené kriminality se porovná s průměrným hodnocením pocitu bezpečí z dotazníku (VP6). CPTED index je uveden pro kontext.</p>`;
 }
 
 /* ================= METODIKA ================= */
