@@ -172,7 +172,6 @@ svg text{fill:var(--text-secondary);font-size:12px}
     <div class="row">
       <label class="f">Zahrnout audity<select id="r-filter"><option value="all">den i noc</option><option value="den">jen den</option><option value="noc">jen noc</option></select></label>
       <label class="f">Agregace více auditů<select id="r-agg"><option value="median">medián (doporučeno)</option><option value="mean">průměr</option></select></label>
-      <label class="f">Váhy principů<select id="r-weights"><option value="darmawan">dle Darmawan et al. (2025)</option><option value="equal">rovnoměrné (včetně designu produktů)</option></select></label>
       <button class="btn" onclick="try{window.print()}catch(e){}" style="align-self:flex-end">Tisk / PDF</button>
     </div>
   </div>
@@ -218,8 +217,8 @@ svg text{fill:var(--text-secondary);font-size:12px}
     <p>Terénní audit vychází z protokolu, který pro hodnocení přístupových tras k železničním stanicím navrhli Darmawan et al. (2025) a který navazuje na postupně zpřesňovaný auditní nástroj Cozense et al. (2023). Před vlastním šetřením se auditoři seznamují s principy CPTED.</p>
     <p>Každá stanice je procházena po předem stanovené trase v délce přibližně 20 minut. Trasa zahrnuje přístupovou cestu, vstup a odbavovací halu, podchod nebo přechod přes koleje, nástupiště a parkoviště P+R a B+R (srov. Darmawan et al., 2025). Šetření probíhá mimo dopravní špičku, a to ve dne i po setmění, neboť řada charakteristik prostředí, zejména osvětlení a přítomnost dalších osob, se v průběhu dne mění. Kritéria týkající se osvětlení se proto hodnotí pouze při nočním auditu (Cozens et al., 2023; Darmawan et al., 2025).</p>
     <p>Hodnocení provádějí nejméně dva auditoři nezávisle na sobě. Jejich výsledky jsou následně sloučeny pomocí mediánu, který je méně citlivý na krajní hodnoty jednotlivého hodnotitele (Cozens et al., 2023). Kritéria se posuzují na čtyřbodové škále od 0 (nevyhovuje) do 3 (plně vyhovuje). Pokud se daný prvek v místě nenachází nebo jej nelze posoudit, je kritérium označeno jako nehodnotitelné a do výpočtu se nezapočítává (Darmawan et al., 2025). Pozorování jsou doplněna fotodokumentací, jejíž číslování se uvádí u příslušného kritéria.</p>
-    <p>Pro každý princip CPTED se vypočítá podíl dosaženého skóre na maximálním možném počtu bodů. Celkový index stanice představuje vážený průměr těchto hodnot, přičemž váhy principů jsou převzaty ze studie Darmawan et al. (2025). Protože Cozens et al. (2023) považují otázku vážení za dosud nevyřešenou, uvádějí se výsledky pro srovnání i při rovnoměrném vážení. Zjištění z auditu jsou nakonec porovnána s registrovanou kriminalitou v místě stanic a s výsledky dotazníkového šetření pocitu bezpečí cestujících. Tím je umožněna triangulace objektivních a subjektivních ukazatelů (Ceccato, 2019; Cozens et al., 2023).</p>
-    <h3>Váhy principů</h3>
+    <p>Pro každý princip CPTED se vypočítá podíl dosaženého skóre na maximálním možném počtu bodů. Celkový index stanice představuje prostý průměr těchto hodnot za šest principů. Design produktů a mobiliáře se vykazuje samostatně a do indexu se nezapočítává. Zjištění z auditu jsou nakonec porovnána s registrovanou kriminalitou v místě stanic a s výsledky dotazníkového šetření pocitu bezpečí cestujících. Tím je umožněna triangulace objektivních a subjektivních ukazatelů (Ceccato, 2019; Cozens et al., 2023).</p>
+    <h3>Principy a počet kritérií</h3>
     <div id="m-weights"></div>
   </div>
 </section>
@@ -250,13 +249,13 @@ const CRIME_SEED = {
 };
 
 const PRINCIPLES = [
-  {k:"S", name:"Přirozený dohled", w:20},
-  {k:"A", name:"Kontrola přístupu a ochrana cílů", w:11.4},
-  {k:"M", name:"Údržba a image", w:20},
-  {k:"T", name:"Teritorialita", w:11.4},
-  {k:"P", name:"Podpora aktivit", w:18.1},
-  {k:"H", name:"Celkové (holistické) hodnocení", w:19},
-  {k:"D", name:"Design produktů a mobiliáře (DAC)", w:0, extra:true}
+  {k:"S", name:"Přirozený dohled"},
+  {k:"A", name:"Kontrola přístupu a ochrana cílů"},
+  {k:"M", name:"Údržba a image"},
+  {k:"T", name:"Teritorialita"},
+  {k:"P", name:"Podpora aktivit"},
+  {k:"H", name:"Celkové (holistické) hodnocení"},
+  {k:"D", name:"Design produktů a mobiliáře (DAC)", extra:true}
 ];
 
 const REFS = {
@@ -414,21 +413,16 @@ function principleScores(itemVals){
   }
   return res;
 }
-function overallIndex(pScores, weightMode){
-  let num=0, den=0;
-  for(const p of PRINCIPLES){
-    const v = pScores[p.k]; if(v===null) continue;
-    const w = weightMode==="equal" ? 1 : p.w;   // modul D má ve vážení dle Darmawan et al. váhu 0
-    if(!w) continue;
-    num += w*v; den += w;
-  }
-  return den ? num/den : null;
+/* Index stanice = prostý průměr procentního skóre šesti principů; design produktů (D) se vykazuje samostatně. */
+function overallIndex(pScores){
+  const vals = PRINCIPLES.filter(p=>!p.extra).map(p=>pScores[p.k]).filter(v=>v!==null);
+  return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : null;
 }
-function stationResult(station, filter, agg, weights){
+function stationResult(station, filter, agg){
   const audits = store.audits.filter(a=>a.station===station && (filter==="all" || a.daynight===filter));
   const items = aggregateItems(audits, agg);
   const pr = principleScores(items);
-  return {n:audits.length, items, pr, index: overallIndex(pr, weights)};
+  return {n:audits.length, items, pr, index: overallIndex(pr)};
 }
 
 /* ================= UI: AUDIT ================= */
@@ -442,7 +436,7 @@ function fillStationSelects(){
 function renderItems(){
   const html = PRINCIPLES.map(p=>{
     const its = ITEMS.filter(i=>i.p===p.k);
-    return `<div class="principle"><h3><span>${esc(p.name)}</span><span class="badge">${its.length} kritérií · ${p.extra?"doplňkový modul":"váha "+p.w+" %"}</span></h3>` +
+    return `<div class="principle"><h3><span>${esc(p.name)}</span><span class="badge">${its.length} kritérií${p.extra?" · doplňkový modul mimo index":""}</span></h3>` +
     its.map(it=>{
       const v = current.scores[it.id];
       const off = it.night && current.daynight!=="noc";
@@ -511,7 +505,7 @@ $("btn-new").addEventListener("click", async ()=>{
 function renderList(){
   if(!store.audits.length){ $("audit-list").innerHTML = `<p class="muted">Zatím žádné audity.</p>`; return; }
   const rows = [...store.audits].sort((a,b)=>(a.station+a.date).localeCompare(b.station+b.date)).map(a=>{
-    const pr = principleScores(aggregateItems([a],"median")), idx = overallIndex(pr,"darmawan");
+    const pr = principleScores(aggregateItems([a],"median")), idx = overallIndex(pr);
     const filled = Object.keys(a.scores).length;
     return `<tr><td>${esc(a.station)}</td><td>${esc(a.date)} ${esc(a.time)}</td><td>${a.daynight==="noc"?"noc":"den"}</td><td>${esc(a.auditor)}</td>
       <td class="num">${filled}</td><td class="num">${idx===null?"–":idx.toFixed(1)+" %"}</td>
@@ -594,28 +588,28 @@ function hideTip(){ tip.style.display="none"; }
 document.addEventListener("mousemove", e=>{ const t = e.target.closest("[data-tip]"); t ? showTip(e, t.dataset.tip) : hideTip(); });
 
 function renderResults(){
-  const filter=$("r-filter").value, agg=$("r-agg").value, w=$("r-weights").value;
+  const filter=$("r-filter").value, agg=$("r-agg").value;
   const stations = store.stations.filter(s=>store.audits.some(a=>a.station===s));
   if(!stations.length){
     ["r-summary","r-radar","r-daynight","r-table","r-weak"].forEach(id=>$(id).innerHTML=`<p class="muted">Zatím nejsou uloženy žádné audity.</p>`);
     $("r-legend").innerHTML=""; return;
   }
-  const R = Object.fromEntries(stations.map(s=>[s, stationResult(s,filter,agg,w)]));
+  const R = Object.fromEntries(stations.map(s=>[s, stationResult(s,filter,agg)]));
   // souhrn
   $("r-summary").innerHTML = `<table><thead><tr><th>Stanice</th><th class="num">Počet auditů</th><th class="num">CPTED index</th><th class="num">Design produktů</th><th style="width:40%"></th></tr></thead><tbody>` +
     stations.map(s=>{ const r=R[s]; return `<tr><td><b>${esc(s)}</b></td><td class="num">${r.n}</td><td class="num"><b>${fmt(r.index)} %</b></td><td class="num">${fmt(r.pr.D)}${r.pr.D===null?"":" %"}</td>
     <td><svg width="100%" height="14" viewBox="0 0 100 14" preserveAspectRatio="none"><rect x="0" y="3" width="100" height="8" rx="4" fill="var(--grid)"/>
     ${r.index!==null?`<rect x="0" y="3" width="${r.index}" height="8" rx="4" fill="${stationColor(s)}"/>`:""}</svg></td></tr>`; }).join("") + `</tbody></table>
-    <p class="muted">Index = vážený průměr procentního skóre šesti principů. Design produktů a mobiliáře se při vážení dle Darmawan et al. (2025) vykazuje samostatně, při rovnoměrných vahách je součástí indexu. Vyšší hodnota znamená prostředí příznivější z hlediska prevence kriminality.</p>`;
+    <p class="muted">Index = prostý průměr procentního skóre šesti principů. Design produktů a mobiliáře se vykazuje samostatně a do indexu se nezapočítává. Vyšší hodnota znamená prostředí příznivější z hlediska prevence kriminality.</p>`;
   // legenda + radar
   $("r-legend").innerHTML = stations.map(s=>`<span><i style="background:${stationColor(s)}"></i>${esc(s)}</span>`).join("");
   $("r-radar").innerHTML = radarSVG(stations, R);
   // den/noc
-  $("r-daynight").innerHTML = dayNightSVG(stations, agg, w);
+  $("r-daynight").innerHTML = dayNightSVG(stations, agg);
   // tabulka principů
-  $("r-table").innerHTML = `<table><thead><tr><th>Princip</th><th class="num">Váha</th>${stations.map(s=>`<th class="num">${esc(s)}</th>`).join("")}</tr></thead><tbody>` +
-    PRINCIPLES.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${w==="equal"?"1/7":(p.extra?"mimo index":p.w+" %")}</td>${stations.map(s=>`<td class="num">${fmt(R[s].pr[p.k])}</td>`).join("")}</tr>`).join("") +
-    `<tr><th>Celkový index</th><th></th>${stations.map(s=>`<th class="num">${fmt(R[s].index)}</th>`).join("")}</tr></tbody></table>`;
+  $("r-table").innerHTML = `<table><thead><tr><th>Princip</th>${stations.map(s=>`<th class="num">${esc(s)}</th>`).join("")}</tr></thead><tbody>` +
+    PRINCIPLES.map(p=>`<tr><td>${esc(p.name)}${p.extra?' <span class="muted">(mimo index)</span>':""}</td>${stations.map(s=>`<td class="num">${fmt(R[s].pr[p.k])}</td>`).join("")}</tr>`).join("") +
+    `<tr><th>Celkový index</th>${stations.map(s=>`<th class="num">${fmt(R[s].index)}</th>`).join("")}</tr></tbody></table>`;
   // slabá místa
   $("r-weak").innerHTML = stations.map(s=>{
     const weak = ITEMS.filter(it=>R[s].items[it.id]!==null && R[s].items[it.id] < 1.5)
@@ -651,8 +645,8 @@ function radarSVG(stations, R){
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Radarový graf skóre principů CPTED">${g}</svg>`;
 }
 
-function dayNightSVG(stations, agg, w){
-  const rows = stations.map(s=>({s, d:stationResult(s,"den",agg,w), n:stationResult(s,"noc",agg,w)}));
+function dayNightSVG(stations, agg){
+  const rows = stations.map(s=>({s, d:stationResult(s,"den",agg), n:stationResult(s,"noc",agg)}));
   const W=380, rowH=62, H=rows.length*rowH+30, x0=90, x1=W-50, sc=v=>x0+(x1-x0)*v/100;
   let g = "";
   for(const t of [0,25,50,75,100]) g += `<line x1="${sc(t)}" x2="${sc(t)}" y1="6" y2="${H-22}" stroke="var(--grid)"/><text x="${sc(t)}" y="${H-6}" text-anchor="middle" font-size="10">${t}</text>`;
@@ -671,7 +665,7 @@ function dayNightSVG(stations, agg, w){
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Porovnání indexu ve dne a v noci">${g}</svg>
   <p class="muted">Plný sloupec = den, světlý s obrysem = noc. Noční audit zahrnuje i kritéria osvětlení.</p>`;
 }
-["r-filter","r-agg","r-weights"].forEach(id=>$(id).addEventListener("change", renderResults));
+["r-filter","r-agg"].forEach(id=>$(id).addEventListener("change", renderResults));
 
 /* ================= UI: KRIMINALITA ================= */
 function renderCrime(){
@@ -726,7 +720,7 @@ function renderCrimeSummary(){
   const sumK = (st,k)=>YEARS.reduce((a,y)=>a+(Number(store.crime[st]?.[y]?.[k])||0),0);
   const sumG = (st,g)=>CRIME_CATS.filter(c=>c.g===g).reduce((a,c)=>a+sumK(st,c.k),0);
   $("c-summary").innerHTML = `<div class="scroll"><table><thead><tr><th>Stanice</th><th class="num">Trestné činy</th><th class="num">Přestupky</th><th class="num">Počet deliktů</th><th class="num">Delikty za rok na 1 000 cestujících (průměr)</th><th class="num">Město na 10 000 obyvatel (průměr)</th><th class="num">CPTED index</th></tr></thead><tbody>` +
-    store.stations.map(s=>{ const idx = stationResult(s,"all","median","darmawan").index;
+    store.stations.map(s=>{ const idx = stationResult(s,"all","median").index;
       const pr = meanOrNull(YEARS.map(y=>paxRate(s,y)).filter(Boolean).map(r=>r.rate));
       const cr = meanOrNull(YEARS.map(y=>cityRate(s,y)).filter(v=>v!==null));
       return `<tr><td>${esc(s)}</td><td class="num">${sumG(s,"tc")||"–"}</td><td class="num">${sumG(s,"pr")||"–"}</td><td class="num"><b>${sumK(s,"delikty")||"–"}</b></td><td class="num"><b>${fmt(pr)}</b></td><td class="num">${fmt(cr)}</td><td class="num">${fmt(idx)}${idx===null?"":" %"}</td></tr>`; }).join("") +
@@ -735,7 +729,7 @@ function renderCrimeSummary(){
 
 /* ================= METODIKA ================= */
 function renderMethod(){
-  $("m-weights").innerHTML = `<table><tbody>${PRINCIPLES.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${p.extra?"samostatně":p.w+" %"}</td><td class="num muted">${ITEMS.filter(i=>i.p===p.k).length} kritérií</td></tr>`).join("")}</tbody></table>`;
+  $("m-weights").innerHTML = `<table><tbody>${PRINCIPLES.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${p.extra?"mimo index":"v indexu"}</td><td class="num muted">${ITEMS.filter(i=>i.p===p.k).length} kritérií</td></tr>`).join("")}</tbody></table>`;
 }
 
 /* ================= NAVIGACE ================= */
